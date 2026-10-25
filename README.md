@@ -16,6 +16,7 @@ installed.
 |---|---|---|---|---|
 | **WorldMirror 2.0** (Tencent HY-World 2.0) | Photos/video → 3D Gaussian splat + mesh, orbit in the browser | ✅ Runs: 2-view scene in 35 s, 9 GiB VRAM | 5.2 GB | [docs/worldmirror.md](docs/worldmirror.md) |
 | **Matrix-Game 2.0** (Skywork) | Interactive video world model: camera and WASD keys drive the next frames | ✅ Runs: ~2–4 s per step (12 frames) once warm, 13.8 GiB VRAM; first session spends ~15 min compiling | 11.8 GB | [docs/matrix-game-2.md](docs/matrix-game-2.md) |
+| HY-World 2.0 world generation (Tencent) | Panorama → VLM-planned camera paths → WorldStereo views → 3DGS world | Containers built and checked, not run: needs ≥ 4 large GPUs | ~160 GB + 58–169 GB | [docs/hyworld-generation.md](docs/hyworld-generation.md) |
 | Matrix-Game 4.0 (Skywork) | Real-time neural re-rendering of a game engine, streamed over WebRTC | Notes only: over the 20 GB limit | ~24 GB | [docs/larger-models.md](docs/larger-models.md#matrix-game-40) |
 | MoVerse (Orange 3DV) | Image → panorama → 3D Gaussian scaffold → real-time explorable video | Notes only: over the 20 GB limit as shipped | 23 GB (17.6 GB with a patch) | [docs/larger-models.md](docs/larger-models.md#moverse) |
 | PanoWorld | Panoramic world generation | Skipped: 26 GB weights + 7B text encoder, 80 GB GPU | — | — |
@@ -32,7 +33,8 @@ installed.
    ```bash
    bash docker/download_weights.sh all     # WEIGHTS_DIR defaults to E:\weights
    ```
-4. Build the images:
+4. Build the images (or [pull the prebuilt Matrix-Game image](docs/setup.md#4-prebuilt-image-optional),
+   `nozer7/matrix-game-2`):
    ```bash
    cd docker
    docker compose build worldmirror matrix-game-2
@@ -51,7 +53,9 @@ installed.
 │   ├── compose.yaml              # both services, GPU access, weight/output mounts
 │   ├── download_weights.sh       # pinned, checksummed weight download
 │   ├── worldmirror/              # Dockerfile, lock file, NOTICE, smoke_test.py
-│   └── matrix-game-2/            # Dockerfile, lock file, demo_actions.txt
+│   ├── matrix-game-2/            # Dockerfile, lock file, demo_actions.txt
+│   ├── hyworld/                  # full HY-World 2.0 generation image, run_worldgen, check_env.py
+│   └── hyworld-pano/             # HY-Pano 2.0 panorama image
 ├── docs/                         # setup, per-model guides, notes on larger models
 ├── HY-World-2.0/                 # submodule (Tencent-Hunyuan/HY-World-2.0)
 ├── Matrix-Game/                  # submodule (SkyworkAI/Matrix-Game, v1–v4)

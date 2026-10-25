@@ -47,5 +47,55 @@ services:
       - ${WEIGHTS_DIR:-E:/weights}/HY-World-2.0:/weights/HY-World-2.0:ro
       - ../outputs/worldmirror:/app/gradio_demo_output
 
+  # --- HY-World 2.0 world generation (profile "hyworld") ---------------------------
+  # Multi-GPU and ~150-320 GB of weights, so it is not part of the default set. Weights
+  # download into HF_CACHE_DIR on first use. See docs/hyworld-generation.md.
+  #   docker compose --profile hyworld build hyworld hyworld-pano
+
+  hyworld:
+    <<: *gpu
+    profiles: [hyworld]
+    build:
+      context: ../HY-World-2.0
+      dockerfile: ../docker/hyworld/Dockerfile
+      additional_contexts:
+        docker: .
+    image: worldmodels/hyworld:latest
+    ipc: host
+    environment: [HF_TOKEN, NUM_GPUS, MAX_STEPS, RESULT_DIR, LLM_ADDR, LLM_PORT, LLM_NAME]
+    ports:
+      - "127.0.0.1:8082:8082"   # run_worldgen view
+    volumes:
+      - ${HF_CACHE_DIR:-E:/weights/hf-cache}:/root/.cache/huggingface
+      - ../outputs/hyworld:/data
+
+  hyworld-pano:
+    <<: *gpu
+    profiles: [hyworld]
+    build:
+      context: ../HY-World-2.0
+      dockerfile: ../docker/hyworld-pano/Dockerfile
+      additional_contexts:
+        docker: .
+    image: worldmodels/hyworld-pano:latest
+    ipc: host
+    environment: [HF_TOKEN]
+    volumes:
+      - ${HF_CACHE_DIR:-E:/weights/hf-cache}:/root/.cache/huggingface
+      - ../outputs/hyworld:/data
+
+  # Qwen3-VL server for trajectory planning (stages plan and render only).
+  vllm:
+    <<: *gpu
+    profiles: [hyworld]
+    image: vllm/vllm-openai:v0.11.2
+    ipc: host
+    environment: [HF_TOKEN]
+    command: [--model, Qwen/Qwen3-VL-8B-Instruct, --served-model-name, Qwen/Qwen3-VL-8B-Instruct,
+              --host, 0.0.0.0, --port, "8000", --tensor-parallel-size, "${VLLM_TP:-1}",
+              --max-model-len, "32768", --gpu-memory-utilization, "0.80", --trust-remote-code]
+    volumes:
+      - ${HF_CACHE_DIR:-E:/weights/hf-cache}:/root/.cache/huggingface
+
 volumes:
   mg2-cache:

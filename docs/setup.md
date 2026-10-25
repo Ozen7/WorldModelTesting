@@ -99,7 +99,20 @@ Resulting layout:
     └── model_index.json
 ```
 
-## 4. Build the images
+## 4. Prebuilt image (optional)
+
+Matrix-Game 2.0 is published on Docker Hub, so you can skip building it:
+
+```bash
+docker pull nozer7/matrix-game-2:2026-10-25
+docker tag nozer7/matrix-game-2:2026-10-25 worldmodels/matrix-game-2:latest
+```
+
+The tag makes Compose use the pulled image. It is the same image as building from
+this repo at the matching commit, with no weights included. The HY-World-based images
+are not published yet.
+
+## 5. Build the images
 
 ```bash
 cd docker
