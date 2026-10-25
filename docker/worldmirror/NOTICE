@@ -1,0 +1,7 @@
+Tencent HY-WORLD 2.0 is licensed under the Tencent HY-WORLD 2.0 Community License Agreement, Copyright © 2026 Tencent. All Rights Reserved. The trademark rights of “Tencent HY” are owned by Tencent or its affiliate.
+
+This container image was built by Nebil Ozer (github.com/Ozen7/WorldModelTesting) from the
+unmodified Tencent HY-World 2.0 source (github.com/Tencent-Hunyuan/HY-World-2.0, commit
+df9988efb87bfc0f4947eb3889411cf957478b06). It is not affiliated with, sponsored by, or
+endorsed by Tencent. The full license is in /app/License.txt; it does not apply in the
+European Union, the United Kingdom or South Korea. No model weights are included.

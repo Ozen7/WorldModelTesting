@@ -1,0 +1,51 @@
+# World-model proof-of-concept containers. Run from this directory (docker/):
+#   docker compose build matrix-game-2 worldmirror
+#   docker compose run --rm matrix-game-2      # interactive: type actions per step
+#   docker compose up worldmirror              # then open http://localhost:8081
+# Weights come from WEIGHTS_DIR (default E:/weights); see download_weights.sh.
+name: worldmodels
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+  matrix-game-2:
+    <<: *gpu
+    build:
+      context: ../Matrix-Game/Matrix-Game-2
+      dockerfile: ../../docker/matrix-game-2/Dockerfile
+      additional_contexts:
+        docker: .
+        matrix-game: ../Matrix-Game
+    image: worldmodels/matrix-game-2:latest
+    stdin_open: true
+    tty: true
+    shm_size: 8gb
+    volumes:
+      - ${WEIGHTS_DIR:-E:/weights}/Matrix-Game-2.0:/weights/Matrix-Game-2.0:ro
+      - ../outputs/matrix-game-2:/outputs
+      - mg2-cache:/cache
+
+  worldmirror:
+    <<: *gpu
+    build:
+      context: ../HY-World-2.0
+      dockerfile: ../docker/worldmirror/Dockerfile
+      additional_contexts:
+        docker: .
+    image: worldmodels/worldmirror:latest
+    shm_size: 8gb
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ${WEIGHTS_DIR:-E:/weights}/HY-World-2.0:/weights/HY-World-2.0:ro
+      - ../outputs/worldmirror:/app/gradio_demo_output
+
+volumes:
+  mg2-cache:

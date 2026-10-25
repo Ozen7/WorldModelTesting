@@ -1,0 +1,9 @@
+[submodule "HY-World-2.0"]
+	path = HY-World-2.0
+	url = https://github.com/Tencent-Hunyuan/HY-World-2.0.git
+[submodule "Matrix-Game"]
+	path = Matrix-Game
+	url = https://github.com/SkyworkAI/Matrix-Game.git
+[submodule "MoVerse"]
+	path = MoVerse
+	url = https://github.com/Orange-3DV-Team/MoVerse.git
