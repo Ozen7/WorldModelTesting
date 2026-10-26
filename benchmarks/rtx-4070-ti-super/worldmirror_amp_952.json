@@ -1,0 +1,46 @@
+{
+  "model": "WorldMirror 2.0",
+  "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "driver": "617.42",
+  "torch": "2.7.1+cu128",
+  "host": "792299602b78",
+  "time": "2026-10-26T20:07:53",
+  "precision": "fp32-weights+bf16-autocast",
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "load_s": 23.22,
+  "inference": [
+    {
+      "size": 952,
+      "views": 1,
+      "resolution": "952x630",
+      "median_s": 0.471,
+      "min_s": 0.47,
+      "views_per_s": 2.12,
+      "peak_vram_gib": 8.11
+    },
+    {
+      "size": 952,
+      "views": 2,
+      "resolution": "952x630",
+      "median_s": 0.898,
+      "min_s": 0.865,
+      "views_per_s": 2.23,
+      "peak_vram_gib": 8.66
+    },
+    {
+      "size": 952,
+      "views": 4,
+      "resolution": "952x630",
+      "median_s": 1.739,
+      "min_s": 1.728,
+      "views_per_s": 2.3,
+      "peak_vram_gib": 11.09
+    },
+    {
+      "size": 952,
+      "views": 8,
+      "error": "did not fit: CUDA driver error: device not ready"
+    }
+  ],
+  "app_request": []
+}

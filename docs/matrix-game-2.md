@@ -67,14 +67,17 @@ happens, and the GPU sits near 100% utilization. The results are stored in the
 |---|---|
 | Startup to first prompt (11.8 GB of weights from `E:`) | ~45 s |
 | First session (includes one-time compile) | 3 steps in 17 min |
-| Warm session: launch to first step's video | 73 s |
-| Warm session: steps 2–6 (12 new frames each) | 1.7–3.8 s per step, about 5 frames/s |
-| Warm session: steps 7–8 | 6.6 and 8.8 s (not yet profiled) |
-| Peak VRAM (PyTorch allocated / reserved) | 13.75 / 13.96 GiB |
+| Warm session: steps 3–6 (12 new frames each) | ~1.6 s per step, about 7.6 frames/s |
+| Warm session: step 7 onward | 4–78 s per step: GPU memory is full and Windows pages it |
+| Peak VRAM (PyTorch allocated / reserved) | 14.0 / 14.5 GiB |
 
-The upstream project reports real-time 25 fps on an H100. Here each step is a short
-burst of video, not a continuous stream. The per-step times include re-encoding
-`_current.mp4`, which covers the whole session so far.
+The slowdown after step 6 comes from memory. The interactive container keeps the VAE
+encoder and CLIP (~2.4 GB) on the GPU for the whole session, although they are only
+used for the start image. Moving them to the CPU after encoding gives a steady 1.54 s
+per step (7.8 frames/s) for all 19 steps at 11.8 GiB. That is measured with
+`benchmark.py --offload-encoders`; the interactive container does not do it yet. Full
+numbers and the benchmark script are in [benchmarks.md](benchmarks.md). Upstream
+reports real-time 25 fps on A100/H100.
 
 Windows itself keeps about 1.3 GB of VRAM, which leaves little headroom on a 16 GB card.
 Close other GPU-heavy apps (games, browsers playing video) before a session.

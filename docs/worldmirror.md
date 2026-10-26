@@ -61,6 +61,10 @@ Pass a different scene as an argument after `-`, e.g.
 | Peak VRAM (PyTorch allocated) | 9.0 GiB |
 | Output | 795k Gaussians (50 MB `.ply`), 1.3M-point GLB |
 
+Speed across 1–32 views, both resolutions and both precisions is in
+[benchmarks.md](benchmarks.md#worldmirror-20). In short: about 8 views/s at 518 px and
+2.3 views/s at 952 px, and CPU post-processing takes most of a small request.
+
 The load log shows `Loaded 1545/1593 keys`. The 48 keys it skips are all
 `rope.periods` buffers, which the model computes when it is constructed. Every learned
 weight in the checkpoint is loaded.
