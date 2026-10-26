@@ -109,8 +109,17 @@ docker tag nozer7/matrix-game-2:2026-10-25 worldmodels/matrix-game-2:latest
 ```
 
 The tag makes Compose use the pulled image. It is the same image as building from
-this repo at the matching commit, with no weights included. The HY-World-based images
-are not published yet.
+this repo at the matching commit, with no weights included.
+
+The HY-World images are in the **private** repo `nozer7/hyworld` (the HY-World license
+restricts where they may be distributed), so pulling them needs `docker login` with
+access to that repo:
+
+| Tag | Retag as | Size (compressed) |
+|---|---|---|
+| `nozer7/hyworld:worldmirror-2026-10-25` | `worldmodels/worldmirror:latest` | 10.0 GB |
+| `nozer7/hyworld:worldgen-2026-10-25` | `worldmodels/hyworld:latest` | 11.1 GB |
+| `nozer7/hyworld:pano-2026-10-25` | `worldmodels/hyworld-pano:latest` | 8.3 GB |
 
 ## 5. Build the images
 
