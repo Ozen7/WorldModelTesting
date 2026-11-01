@@ -15,8 +15,10 @@ root, so an agent without sudo can do them.
 - NVIDIA driver ≥ 570, because the images use CUDA 12.8. `nvidia-smi` should report
   `CUDA Version: 12.8` or higher.
 - Apptainer ≥ 1.2 (`apptainer --version`). Build arguments need 1.2.
-- About 100 GB free on one disk: 17 GB of weights, about 25 GB of images, and up to
-  30 GB of scratch space while an image is built or pulled.
+- About 60 GB free for `DATA_DIR` (17 GB of weights, about 25 GB of images, caches). It may
+  be on NFS.
+- Up to 40 GB of scratch space on a **local** disk while an image is built or pulled
+  (`df -h /tmp`). NFS won't do for this, because root can't write to it during the sudo build.
 - Internet access to GitHub, Hugging Face, Docker Hub, PyPI and download.pytorch.org.
 
 ## 1. Source and transfer archive (owner)
@@ -35,11 +37,12 @@ page's source (`outputs/report/`), the head-motion and calibration runs
 
 ```bash
 cp apptainer/config.env.example apptainer/config.env
-nano apptainer/config.env       # set DATA_DIR to a disk with ~100 GB free
+nano apptainer/config.env       # DATA_DIR: ~60 GB free; APPTAINER_TMPDIR: a local disk with ~40 GB free
 ```
 
-Every other path defaults to a folder under `DATA_DIR`: weights, images (`.sif`), the
-Matrix-Game compile cache, datasets, and Apptainer's cache and scratch space.
+Weights, images (`.sif`), the Matrix-Game compile cache, datasets and Apptainer's layer cache
+default to folders under `DATA_DIR`. Scratch space (`APPTAINER_TMPDIR`) defaults to
+`/tmp/<user>-apptainer`.
 `apptainer/config.env` is git-ignored.
 
 ## 3. Build the WorldMirror image (owner, sudo, ~20 min)
@@ -49,13 +52,14 @@ bash apptainer/build.sh
 ```
 
 This builds `worldmirror.sif` from `apptainer/worldmirror.def` and asks for sudo for the
-build itself. A prebuilt image can't be used here: gsplat's CUDA kernels are compiled per
+build itself. It builds from a copy of the needed files in `APPTAINER_TMPDIR`, then moves
+the image into `SIF_DIR` as you. Under sudo, root usually can't read a home directory on NFS. A prebuilt image can't be used here: gsplat's CUDA kernels are compiled per
 GPU generation, and the Docker Hub image (`nozer7/hyworld:worldmirror-2026-10-25`) only
 has kernels for the RTX 40 series (sm_89). The definition compiles for the A100 (8.0) and
 RTX 40 (8.9).
 
 Optional: to let the agent rebuild the image later without sudo, enable fakeroot for your
-user once. The agent can then run `FAKEROOT=1 bash apptainer/build.sh --force`.
+user once. The agent can then run `FAKEROOT=1 bash apptainer/build.sh`.
 
 ```bash
 sudo apptainer config fakeroot --add $USER
@@ -150,8 +154,9 @@ apptainer/run.sh worldmirror python - --motion /phone/alyx-p43-0500/motion.json 
 
 | Symptom | Cause and fix |
 |---|---|
-| `no kernel image is available for execution on the device` from gsplat | `worldmirror.sif` lacks kernels for this GPU. Rebuild with `--force --build-arg TORCH_CUDA_ARCH_LIST="<x.y>"` (`nvidia-smi --query-gpu=compute_cap --format=csv`). |
-| Build or pull fails with `no space left on device` | Scratch space is too small. Point `APPTAINER_TMPDIR` in `config.env` at a bigger disk. |
+| `no kernel image is available for execution on the device` from gsplat | `worldmirror.sif` lacks kernels for this GPU. Rebuild with `--build-arg TORCH_CUDA_ARCH_LIST="<x.y>"` (`nvidia-smi --query-gpu=compute_cap --format=csv`). |
+| Build or pull fails with `no space left on device` | Scratch space is too small. Point `APPTAINER_TMPDIR` in `config.env` at a bigger local disk. |
+| `unable to open file …: permission denied` during the build | Root can't read the build files. The repo or `APPTAINER_TMPDIR` is on NFS (root squash). Use the current `build.sh` and a local `APPTAINER_TMPDIR`. |
 | `WARNING: Could not find any nv files on this host!` | The NVIDIA driver is not visible on the host. Check `nvidia-smi` outside the container. |
 | `FATAL: … fakeroot …` with `FAKEROOT=1` | Fakeroot is not enabled for this user. Use the sudo path, or ask the owner to run `sudo apptainer config fakeroot --add <user>`. |
 | A process holds the GPU after Ctrl-C | `nvidia-smi` shows its PID. Stop it with `kill <pid>`. |

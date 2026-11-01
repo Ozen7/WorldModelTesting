@@ -20,7 +20,7 @@ comes from that PC.
   place of `docker compose run --rm <service>`. Setup and the command translation are in
   `docs/apptainer.md`. Paths (weights, images, caches) are in `apptainer/config.env`.
 - Anything that needs root, such as building `worldmirror.sif` (unless the user enabled
-  fakeroot, then `FAKEROOT=1 bash apptainer/build.sh --force`), system packages or
+  fakeroot, then `FAKEROOT=1 bash apptainer/build.sh`), system packages or
   drivers: ask the user.
 - `apptainer/worldmirror.def` repeats `docker/worldmirror/Dockerfile` step for step. When
   one changes, change the other. `matrix-game-2.sif` is pulled from the public
