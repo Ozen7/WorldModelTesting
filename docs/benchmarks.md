@@ -1,7 +1,9 @@
 # Generation speed
 
 Timing for the two models that run on the test machine, plus the scripts to repeat the
-measurements on another GPU. Raw results are in `benchmarks/<gpu>/` as JSON.
+measurements on another GPU. Raw results are in `benchmarks/<gpu>/` as JSON. On a machine
+with Apptainer instead of Docker, the same scripts run through `apptainer/run.sh`
+([apptainer.md](apptainer.md#benchmarks)).
 
 Test machine: RTX 4070 Ti Super 16 GB, driver 617.42, Windows 11 + Docker Desktop
 (WSL2), PyTorch 2.7.1 + CUDA 12.8. Windows itself keeps ~1.3 GB of the 16 GB in use.

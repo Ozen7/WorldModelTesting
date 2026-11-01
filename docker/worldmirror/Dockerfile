@@ -33,9 +33,10 @@ RUN uv pip install -c /tmp/constraints.txt \
         safetensors tqdm trimesh \
         ninja setuptools wheel
 
-# The repo's gsplat variant compiles CUDA kernels at install time. Its GLM submodule
-# is not vendored, so fetch the commit upstream gsplat v1.5.3 pins.
-ARG TORCH_CUDA_ARCH_LIST="8.9"
+# The repo's gsplat variant compiles CUDA kernels at install time (8.0 = A100, 8.9 = RTX 40).
+# Its GLM submodule is not vendored, so fetch the commit upstream gsplat v1.5.3 pins.
+# apptainer/worldmirror.def repeats these steps; keep the two in sync.
+ARG TORCH_CUDA_ARCH_LIST="8.0;8.9"
 COPY hyworld2/worldgen/third_party/gsplat_maskgaussian /opt/gsplat
 RUN git init -q /opt/gsplat/gsplat/cuda/csrc/third_party/glm \
     && git -C /opt/gsplat/gsplat/cuda/csrc/third_party/glm fetch -q --depth 1 \

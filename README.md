@@ -23,7 +23,9 @@ installed.
 
 ## Quick start
 
-1. Set up the host (WSL2, Docker Desktop, GPU check): [docs/setup.md](docs/setup.md#1-host)
+1. Set up the host (WSL2, Docker Desktop, GPU check): [docs/setup.md](docs/setup.md#1-host).
+   On Linux with Apptainer instead of Docker (the A100 40 GB machine), follow
+   [docs/apptainer.md](docs/apptainer.md) instead of the steps below.
 2. Clone with the pinned model repos:
    ```bash
    git clone --recurse-submodules https://github.com/Ozen7/WorldModelTesting.git
@@ -55,6 +57,8 @@ dataset), see [docs/motion-input.md](docs/motion-input.md).
 
 ```
 .
+├── CLAUDE.md                     # project synopsis, rules and open items for coding agents
+├── apptainer/                    # the two runnable images for Apptainer: def, build, setup, run.sh
 ├── docker/
 │   ├── compose.yaml              # both services, GPU access, weight/output mounts
 │   ├── download_weights.sh       # pinned, checksummed weight download
@@ -72,7 +76,7 @@ dataset), see [docs/motion-input.md](docs/motion-input.md).
 ```
 
 The submodules are used unmodified. Every change needed to run them lives in
-`docker/`, and each guide lists what the image does differently from upstream.
+`docker/` (and `apptainer/`), and each guide lists what the image does differently from upstream.
 
 ## Licenses
 

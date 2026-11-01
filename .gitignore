@@ -6,5 +6,6 @@ outputs/
 PanoWorld/
 docker/.env
 docker/download_weights.log
+apptainer/config.env
 
 __pycache__/

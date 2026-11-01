@@ -32,6 +32,11 @@ Install the NVIDIA driver, Docker Engine with the Compose plugin, and the
 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 Then run the same `nvidia-smi` check as above.
 
+### Linux without Docker (Apptainer)
+
+On a machine with Apptainer instead of Docker, such as the A100 40 GB server, follow
+[apptainer.md](apptainer.md). It uses the same images, weights and scripts.
+
 ## 2. Source
 
 ```bash
@@ -121,6 +126,10 @@ access to that repo:
 | `nozer7/hyworld:worldgen-2026-10-25` | `worldmodels/hyworld:latest` | 11.1 GB |
 | `nozer7/hyworld:pano-2026-10-25` | `worldmodels/hyworld-pano:latest` | 8.3 GB |
 
+The WorldMirror image's gsplat kernels were compiled for the RTX 40 series (sm_89) only,
+so it does not run on an A100 or other GPU generations. Build it instead (the Dockerfile
+now compiles for 8.0 and 8.9). The worldgen and pano images cover 8.0, 8.6, 8.9 and 9.0.
+
 ## 5. Build the images
 
 ```bash
@@ -131,7 +140,7 @@ docker compose build worldmirror matrix-game-2
 The first build takes about 15 minutes, mostly downloading CUDA and PyTorch and
 compiling gsplat's CUDA kernels. Python packages are pinned by
 `docker/*/requirements.lock.txt`, so rebuilds install the tested versions.
-WorldMirror compiles gsplat for `TORCH_CUDA_ARCH_LIST=8.9` (Ada). For a different GPU,
-build with e.g. `--build-arg TORCH_CUDA_ARCH_LIST="8.6;8.9"`.
+WorldMirror compiles gsplat for `TORCH_CUDA_ARCH_LIST="8.0;8.9"` (A100 and RTX 40). For a
+different GPU, build with e.g. `--build-arg TORCH_CUDA_ARCH_LIST="8.6;8.9"`.
 
 Then follow [worldmirror.md](worldmirror.md) or [matrix-game-2.md](matrix-game-2.md).
