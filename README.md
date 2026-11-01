@@ -48,6 +48,9 @@ installed.
 Generation speed on the 16 GB card, and scripts to measure another GPU:
 [docs/benchmarks.md](docs/benchmarks.md).
 
+To steer both models with recorded head rotation from a VR headset (the Who Is Alyx
+dataset), see [docs/motion-input.md](docs/motion-input.md).
+
 ## Layout
 
 ```
@@ -58,7 +61,8 @@ Generation speed on the 16 GB card, and scripts to measure another GPU:
 │   ├── worldmirror/              # Dockerfile, lock file, NOTICE, smoke_test.py
 │   ├── matrix-game-2/            # Dockerfile, lock file, demo_actions.txt
 │   ├── hyworld/                  # full HY-World 2.0 generation image, run_worldgen, check_env.py
-│   └── hyworld-pano/             # HY-Pano 2.0 panorama image
+│   ├── hyworld-pano/             # HY-Pano 2.0 panorama image
+│   └── phone/                    # motion traces → Matrix-Game actions and a WorldMirror look-around
 ├── docs/                         # setup, per-model guides, benchmarks, notes on larger models
 ├── benchmarks/                   # raw timing results (JSON) per GPU
 ├── HY-World-2.0/                 # submodule (Tencent-Hunyuan/HY-World-2.0)

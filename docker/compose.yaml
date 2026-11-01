@@ -30,6 +30,7 @@ services:
     volumes:
       - ${WEIGHTS_DIR:-E:/weights}/Matrix-Game-2.0:/weights/Matrix-Game-2.0:ro
       - ../outputs/matrix-game-2:/outputs
+      - ../outputs/phone:/phone          # motion traces and their results (docs/motion-input.md)
       - mg2-cache:/cache
 
   worldmirror:
@@ -46,6 +47,7 @@ services:
     volumes:
       - ${WEIGHTS_DIR:-E:/weights}/HY-World-2.0:/weights/HY-World-2.0:ro
       - ../outputs/worldmirror:/app/gradio_demo_output
+      - ../outputs/phone:/phone
 
   # --- HY-World 2.0 world generation (profile "hyworld") ---------------------------
   # Multi-GPU and ~150-320 GB of weights, so it is not part of the default set. Weights

@@ -37,6 +37,8 @@ p.add_argument("--weights", default="/weights/Matrix-Game-2.0")
 p.add_argument("--out", default="/outputs/benchmarks")
 p.add_argument("--offload-encoders", action="store_true",
                help="move the VAE encoder + CLIP (only used for the start image) to CPU before step 1")
+p.add_argument("--actions", help="actions.json (e.g. from phone/headset_to_actions.py) instead of the fixed "
+                                 "script: per step, a mouse [pitch, yaw] or one [pitch, yaw] per frame")
 args = p.parse_args()
 
 # Camera key, movement key per step: walk, turn while walking, strafe, look up/down.
@@ -44,6 +46,12 @@ ACTIONS = [("u", "w"), ("u", "w"), ("l", "w"), ("l", "w"), ("j", "w"), ("j", "a"
            ("u", "d"), ("i", "q"), ("k", "s"), ("u", "w")]
 CAM = {"i": [0.1, 0], "k": [-0.1, 0], "j": [0, -0.1], "l": [0, 0.1], "u": [0, 0]}
 KEY = {"w": [1, 0, 0, 0], "s": [0, 1, 0, 0], "a": [0, 0, 1, 0], "d": [0, 0, 0, 1], "q": [0, 0, 0, 0]}
+if args.actions:
+    with open(args.actions) as f:
+        PLAN = [(s["label"], s["mouse"], s["keyboard"]) for s in json.load(f)["steps"]]
+    args.steps = min(args.steps, len(PLAN)) if "--steps" in sys.argv else len(PLAN)
+else:
+    PLAN = [(cam.upper() + key.upper(), CAM[cam], KEY[key]) for cam, key in ACTIONS]
 
 
 def now():
@@ -85,8 +93,8 @@ class Timed(torch.nn.Module):
 
 def scripted_action(mode="universal"):
     i = len(steps)
-    cam, key = ACTIONS[i % len(ACTIONS)]
-    steps.append({"step": i + 1, "action": cam.upper() + key.upper(), "start": now(),
+    label, mouse, keyboard = PLAN[i % len(PLAN)]
+    steps.append({"step": i + 1, "action": label, "start": now(),
                   "dit_s": 0.0, "dit_s_calls": 0, "vae_s": 0.0, "vae_s_calls": 0, "write_s": 0.0})
     if i == 0:
         t_mark["first_action"] = steps[-1]["start"]
@@ -94,7 +102,25 @@ def scripted_action(mode="universal"):
             game.vae.to("cpu", game.weight_dtype)
             torch.cuda.empty_cache()
             steps[-1]["start"] = now()
-    return {"mouse": torch.tensor(CAM[cam]).cuda(), "keyboard": torch.tensor(KEY[key]).cuda()}
+    return {"mouse": torch.tensor(mouse, dtype=torch.float32).cuda(),
+            "keyboard": torch.tensor(keyboard).cuda()}
+
+
+real_cond_current = ci.cond_current
+
+
+def per_frame_cond_current(conditional_dict, current_start_frame, num_frame_per_block, replace=None, mode="universal"):
+    """Upstream copies one [pitch, yaw] over all frames of a step; also accept one per frame."""
+    mouse = replace.get("mouse") if isinstance(replace, dict) else None
+    if mouse is None or mouse.dim() == 1:
+        return real_cond_current(conditional_dict, current_start_frame, num_frame_per_block, replace, mode)
+    out = real_cond_current(conditional_dict, current_start_frame, num_frame_per_block, dict(replace, mouse=mouse[0]), mode)
+    final = 1 + 4 * (current_start_frame + num_frame_per_block - 1)
+    expected = 1 + 4 * (num_frame_per_block - 1) if current_start_frame == 0 else 4 * num_frame_per_block
+    assert len(mouse) == expected, f"step needs {expected} per-frame mouse values, got {len(mouse)}"
+    # the step's slice of the condition returned above is a view, so this reaches it too
+    conditional_dict["mouse_cond"][:, final - len(mouse): final] = mouse[None]
+    return out
 
 
 real_process_video = ci.process_video
@@ -119,6 +145,7 @@ def scripted_input(prompt=""):
 
 
 ci.get_current_action = scripted_action
+ci.cond_current = per_frame_cond_current
 ci.process_video = timed_process_video
 builtins.input = scripted_input
 

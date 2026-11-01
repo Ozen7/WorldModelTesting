@@ -1,0 +1,20 @@
+{
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "views": 16,
+  "resolution": [
+    518,
+    350
+  ],
+  "camera_index": 8,
+  "gaussians": 2458438,
+  "motion": "/phone/alyx-p43-0500/motion.json",
+  "frames": 301,
+  "load_s": 21.69,
+  "inference_s": 1.757,
+  "render_ms_median": 3.18,
+  "render_ms_p95": 4.02,
+  "render_ms_max": 6.12,
+  "render_fps_median": 314.6,
+  "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "peak_vram_gib": 8.42
+}
