@@ -8,8 +8,8 @@
 #
 # Mounts: weights read-only at /weights/<model>; outputs/matrix-game-2 at /outputs or
 # outputs/worldmirror at /app/gradio_demo_output; outputs/phone at /phone; DATASETS_DIR
-# read-only at /datasets; Matrix-Game's torch.compile cache at /cache. Paths come from
-# apptainer/config.env (see docs/apptainer.md).
+# read-only at /datasets; Matrix-Game's torch.compile cache at /cache; TMP_DIR at /tmp, so temporary
+# files stay off the host's /tmp. Paths come from apptainer/config.env (see docs/apptainer.md).
 set -euo pipefail
 . "$(dirname "$0")/paths.sh"
 
@@ -34,7 +34,7 @@ case $service in
              --host 127.0.0.1 --port 8081) ;;
   *) echo "unknown service '$service' (worldmirror or matrix-game-2)" >&2; exit 1 ;;
 esac
-binds+=("$out/phone:/phone" "$DATASETS_DIR:/datasets:ro")
+binds+=("$out/phone:/phone" "$DATASETS_DIR:/datasets:ro" "$TMP_DIR:/tmp")
 
 [[ -f $sif ]] || { echo "$sif not found; see docs/apptainer.md" >&2; exit 1; }
 # --cleanenv keeps the host's Python/CUDA variables out; the image's own environment still applies.

@@ -1,0 +1,44 @@
+{
+  "model": "WorldMirror 2.0",
+  "gpu": "NVIDIA A100-PCIE-40GB",
+  "driver": "580.159.04",
+  "torch": "2.7.1+cu128",
+  "host": "cougar01",
+  "time": "2026-11-06T01:24:33",
+  "precision": "fp32-weights+bf16-autocast",
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "load_s": 16.82,
+  "inference": [
+    {
+      "size": 518,
+      "views": 1,
+      "resolution": "518x350",
+      "median_s": 0.179,
+      "min_s": 0.175,
+      "views_per_s": 5.58,
+      "peak_vram_gib": 6.53
+    }
+  ],
+  "app_request": [
+    {
+      "views": 2,
+      "total_s": 10.01,
+      "inference_s": 0.52,
+      "postprocess_s": 9.49,
+      "ply_mib": 49.2,
+      "status": "Reconstruction Success (2 frames, 10.0s)."
+    },
+    {
+      "views": 8,
+      "total_s": 31.62,
+      "inference_s": 2.15,
+      "postprocess_s": 29.47,
+      "ply_mib": 181.5,
+      "status": "Reconstruction Success (8 frames, 31.6s)."
+    },
+    {
+      "views": 32,
+      "error": "did not fit: CUDA out of memory. Tried to allocate 880.00 MiB. GPU 0 has a total ca"
+    }
+  ]
+}

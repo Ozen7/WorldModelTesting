@@ -7,18 +7,22 @@ It covers the two models that run on one GPU, WorldMirror 2.0 and Matrix-Game 2.
 [HY-World world generation](hyworld-generation.md) needs four or more large GPUs and
 stays Docker-only.
 
-Steps 1–3 need sudo and are done once by the machine's owner. Steps 4 and later need no
-root, so an agent without sudo can do them.
+Steps 1–2 are done once by the machine's owner. Step 3 needs sudo unless unprivileged
+fakeroot builds work, which they do on the A100 machine. Steps 4 and later need no root,
+so an agent without sudo can do them.
 
 ## Requirements
 
 - NVIDIA driver ≥ 570, because the images use CUDA 12.8. `nvidia-smi` should report
   `CUDA Version: 12.8` or higher.
-- Apptainer ≥ 1.2 (`apptainer --version`). Build arguments need 1.2.
+- Apptainer ≥ 1.2 (`apptainer --version`). Build arguments need 1.2. Where it comes from an
+  environment module (the A100 machine: `module load apptainer`), `apptainer/paths.sh` loads
+  it, so every script in `apptainer/` works from a fresh shell.
 - About 60 GB free for `DATA_DIR` (17 GB of weights, about 25 GB of images, caches). It may
   be on NFS.
-- Up to 40 GB of scratch space on a **local** disk while an image is built or pulled
-  (`df -h /tmp`). NFS won't do for this, because root can't write to it during the sudo build.
+- Up to 40 GB of scratch space while an image is built or pulled. For a sudo build it must
+  be a **local** disk, because root can't write to NFS. A `--fakeroot` build (`FAKEROOT=1`)
+  also works on NFS (tested on `/bigtemp` on 2026-11-07).
 - Internet access to GitHub, Hugging Face, Docker Hub, PyPI and download.pytorch.org.
 
 ## 1. Source and transfer archive (owner)
@@ -45,25 +49,39 @@ default to folders under `DATA_DIR`. Scratch space (`APPTAINER_TMPDIR`) defaults
 `/tmp/<user>-apptainer`.
 `apptainer/config.env` is git-ignored.
 
-## 3. Build the WorldMirror image (owner, sudo, ~20 min)
+Containers get `TMP_DIR` (default `$DATA_DIR/tmp`) mounted at `/tmp`, so files a model
+writes to `/tmp` stay out of the host's `/tmp`.
+
+On the A100 machine (cougar01) everything lives under `/bigtemp/bmz5ds` (the user's rule
+since 2026-11-07): `DATA_DIR`, `APPTAINER_TMPDIR` and `TMP_DIR`. `/bigtemp` is the
+department's network scratch space (NFS, ~61 TB free, ~80–100 MB/s writes). The home
+directory is short on space, and `/tmp` is a 147 GB folder on the root disk shared with
+the OS (from 2026-11-05 to 11-07 the data lived there). `/bigtemp` survives reboots but is
+volatile scratch: if it is wiped, rerun `FAKEROOT=1 bash apptainer/build.sh` and
+`bash apptainer/setup.sh`. Creating many small files there is slow (copying the 20,000-file
+Matrix-Game compile cache took far longer than the 35 GB of weights and images).
+
+## 3. Build the WorldMirror image (~20 min)
 
 ```bash
-bash apptainer/build.sh
+FAKEROOT=1 bash apptainer/build.sh     # without root, where unprivileged fakeroot works
+bash apptainer/build.sh                # otherwise: asks for sudo
 ```
 
-This builds `worldmirror.sif` from `apptainer/worldmirror.def` and asks for sudo for the
-build itself. It builds from a copy of the needed files in `APPTAINER_TMPDIR`, then moves
+Apptainer ≥ 1.1 can build with `--fakeroot` without an `/etc/subuid` entry, as long as
+unprivileged user namespaces are enabled (`unshare -r true` succeeds). On the A100
+machine that works: a test build with `apt-get install` in `%post` succeeded on
+2026-11-01 with no admin setup. The current `worldmirror.sif` was built with sudo; a full
+WorldMirror build with fakeroot is untested.
+
+This builds `worldmirror.sif` from `apptainer/worldmirror.def`. It builds from a copy of the needed files in `APPTAINER_TMPDIR`, then moves
 the image into `SIF_DIR` as you. Under sudo, root usually can't read a home directory on NFS. A prebuilt image can't be used here: gsplat's CUDA kernels are compiled per
 GPU generation, and the Docker Hub image (`nozer7/hyworld:worldmirror-2026-10-25`) only
 has kernels for the RTX 40 series (sm_89). The definition compiles for the A100 (8.0) and
 RTX 40 (8.9).
 
-Optional: to let the agent rebuild the image later without sudo, enable fakeroot for your
-user once. The agent can then run `FAKEROOT=1 bash apptainer/build.sh`.
-
-```bash
-sudo apptainer config fakeroot --add $USER
-```
+If the fakeroot build fails with a `fakeroot` error, the owner can enable full fakeroot
+support once with `sudo apptainer config fakeroot --add $USER`.
 
 ## 4. Weights, Matrix-Game image, GPU check (no root)
 

@@ -1,5 +1,9 @@
 """Turn a phone capture into inputs for WorldMirror 2.0 and Matrix-Game 2.0.
 
+Superseded: here the phone's video is the scene. The project now uses a motion trace
+only (docs/motion-input.md, headset_to_actions.py). Kept as the record of the ARKitScenes
+run in benchmarks/rtx-4070-ti-super/*_phone-arkitscenes-41069050.json.
+
 A capture is an RGB video plus the device's ARKit camera track (pose + intrinsics per
 frame). Two layouts are read:
   --arkitscenes DIR  an Apple ARKitScenes raw scene: vga_wide/, vga_wide_intrinsics/, lowres_wide.traj
@@ -24,7 +28,7 @@ discrete keys and a mouse whose preset step is 0.1):
   keys   W/S when the phone moves forward/back faster than 0.08 m/s along its heading,
          D/A for the same speed sideways; both may be held at once (e.g. W+D)
 
-Run from docker/ (no image rebuild needed; see docs/phone-input.md):
+Run from docker/ (no image rebuild needed):
   docker compose run --rm -T worldmirror python - --stray /phone/captures/<name> < phone/prepare_capture.py
 """
 import argparse

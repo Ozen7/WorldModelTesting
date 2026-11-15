@@ -46,7 +46,8 @@ p.add_argument("cmd", choices=["plan", "fit", "check"])
 p.add_argument("--dir", default="/phone/calibration")
 p.add_argument("--max-linear", type=float, default=0.2,
                help="largest |value| used for the degrees-per-unit fit (the picture breaks up from 0.3)")
-p.add_argument("--run", help="check: a head-driven run folder holding actions.json and 0000.png.mp4")
+p.add_argument("--run", help="check: a head-driven run folder holding actions.json and <image>.png.mp4")
+p.add_argument("--wm", help="check: camera_wm.json from measure_camera.py, used instead of the image-shift measurement")
 args = p.parse_args()
 
 
@@ -194,32 +195,62 @@ def fit():
     print(f"wrote {args.dir}/calibration.json and contact sheets")
 
 
+def run_video(d):
+    """The full-session video benchmark.py writes, named after the start image (e.g. 0000.png.mp4)."""
+    vids = sorted(glob.glob(f"{d}/*.png.mp4"))
+    assert len(vids) == 1, f"expected one <image>.png.mp4 in {d}, found {vids}"
+    return vids[0]
+
+
 def check():
     focal = json.load(open(f"{args.dir}/calibration.json"))["focal_px"]
     steps = json.load(open(f"{args.run}/actions.json"))["steps"]
     head = np.concatenate([s["head_deg"] for s in steps])               # [pitch, yaw] per frame
     pred = np.concatenate([s["predicted_camera_deg"] for s in steps])
-    f = frames(f"{args.run}/0000.png.mp4")
+    video = run_video(args.run)
+    f = frames(video)
     assert len(f) == len(head), f"{len(f)} frames in the video, {len(head)} in actions.json"
-    # Motion at offset x from the centre is (1 + x^2/f^2) times the centre's, so measure strips
-    # as in fit, scale each back to the centre and take the median.
-    centre = []
-    for i in range(1, len(f)):
-        pair = f[i - 1: i + 1]
-        c = []
-        for axis in (1, 0):                                                 # pitch, then yaw
-            pos, flow = strip_flow(pair, axis)
-            c.append(float(np.median(flow / (1 + pos ** 2 / focal ** 2))))
-        centre.append(c)
-    # a turn by a moves the image centre by focal * tan(a)
-    inc = np.degrees(np.arctan(np.array(centre) / focal))                  # [pitch up, yaw right]
-    meas = np.concatenate([np.zeros((1, 2)), np.cumsum(inc, 0)])
+    if args.wm:
+        # WorldMirror's per-frame camera (measure_camera.py) in place of the image-shift estimate
+        wm = json.load(open(args.wm))
+        meas = np.stack([wm["pitch_deg"], wm["yaw_deg"]], 1)
+        assert len(meas) == len(f), f"{len(meas)} frames in {args.wm}, {len(f)} in the video"
+    else:
+        # Motion at offset x from the centre is (1 + x^2/f^2) times the centre's, so measure
+        # strips as in fit, scale each back to the centre and take the median.
+        centre = []
+        for i in range(1, len(f)):
+            pair = f[i - 1: i + 1]
+            c = []
+            for axis in (1, 0):                                                 # pitch, then yaw
+                pos, flow = strip_flow(pair, axis)
+                c.append(float(np.median(flow / (1 + pos ** 2 / focal ** 2))))
+            centre.append(c)
+        # a turn by a moves the image centre by focal * tan(a)
+        inc = np.degrees(np.arctan(np.array(centre) / focal))                  # [pitch up, yaw right]
+        meas = np.concatenate([np.zeros((1, 2)), np.cumsum(inc, 0)])
     print("frame  time   yaw: head  predicted  measured    pitch: head  predicted  measured")
     for n in [s["frames"][1] for s in steps]:
         print(f"{n:5d} {n / FPS:5.2f}s   {head[n, 1]:+9.1f} {pred[n, 1]:+10.1f} {meas[n, 1]:+9.1f}"
               f"   {head[n, 0]:+12.1f} {pred[n, 0]:+10.1f} {meas[n, 0]:+9.1f}")
     rms = lambda a, b: np.sqrt(((a - b) ** 2).mean(0))  # noqa: E731
-    summary = {"frames": len(f), "focal_px": focal,
+    display = {}
+    if "head_time_s" in steps[0]:
+        # Generated frame n shows head time tau[n]. Replayed in real time, display frame i (time
+        # i/12) shows the newest generated frame with tau <= i/12; compare it with the head then.
+        tau = np.concatenate([s["head_time_s"] for s in steps])
+        shown = np.searchsorted(tau, np.arange(int(round(tau[-1] * FPS)) + 1) / FPS + 1e-6, side="right") - 1
+        head_now = np.stack([np.interp(np.arange(len(shown)) / FPS, tau, head[:, k]) for k in (0, 1)], 1)
+        display = {"generated_frames": len(tau), "display_frames": len(shown),
+                   "dilation": round(len(tau) / len(shown), 2),
+                   "rms_displayed_vs_head_now_deg": dict(zip(("pitch", "yaw"), rms(meas[shown], head_now).round(1).tolist())),
+                   "displayed_frame_index": shown.tolist()}
+        rgb = frames(video, "rgb24")[shown].astype(np.uint8)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+                        "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
+                        f"{args.run}/display.mp4"], input=rgb.tobytes(), check=True)
+    summary = {"frames": len(f), "focal_px": focal, "measured_by": "WorldMirror" if args.wm else "phase correlation",
+               **{k: v for k, v in display.items() if k != "displayed_frame_index"},
                "rms_measured_vs_head_deg": dict(zip(("pitch", "yaw"), rms(meas, head).round(1).tolist())),
                "rms_measured_vs_predicted_deg": dict(zip(("pitch", "yaw"), rms(meas, pred).round(1).tolist())),
                "measured_range_deg": {"pitch": [round(float(meas[:, 0].min()), 1), round(float(meas[:, 0].max()), 1)],
@@ -227,10 +258,12 @@ def check():
                "head_range_deg": {"pitch": [round(float(head[:, 0].min()), 1), round(float(head[:, 0].max()), 1)],
                                   "yaw": [round(float(head[:, 1].min()), 1), round(float(head[:, 1].max()), 1)]},
                "per_frame_deg": {"head": head.round(2).tolist(), "predicted": pred.round(2).tolist(),
-                                 "measured": meas.round(2).tolist()}}
-    with open(f"{args.run}/tracking.json", "w") as fh:
+                                 "measured": meas.round(2).tolist()},
+               **({"displayed_frame_index": display["displayed_frame_index"]} if display else {})}
+    name = "tracking_wm.json" if args.wm else "tracking.json"
+    with open(f"{args.run}/{name}", "w") as fh:
         json.dump(summary, fh)
-    print({k: v for k, v in summary.items() if k != "per_frame_deg"})
+    print({k: v for k, v in summary.items() if k not in ("per_frame_deg", "displayed_frame_index")})
 
 
 {"plan": plan, "fit": fit, "check": check}[args.cmd]()

@@ -1,12 +1,76 @@
 # Generation speed
 
-Timing for the two models that run on the test machine, plus the scripts to repeat the
-measurements on another GPU. Raw results are in `benchmarks/<gpu>/` as JSON. On a machine
-with Apptainer instead of Docker, the same scripts run through `apptainer/run.sh`
+Timing for the two models that run on one GPU, on two machines, plus the scripts to repeat
+the measurements on another GPU. Raw results are in `benchmarks/<gpu>/` as JSON. On a
+machine with Apptainer instead of Docker, the same scripts run through `apptainer/run.sh`
 ([apptainer.md](apptainer.md#benchmarks)).
 
-Test machine: RTX 4070 Ti Super 16 GB, driver 617.42, Windows 11 + Docker Desktop
-(WSL2), PyTorch 2.7.1 + CUDA 12.8. Windows itself keeps ~1.3 GB of the 16 GB in use.
+| Machine | GPU | Host | Software |
+|---|---|---|---|
+| Windows PC (until 2026-10-31) | RTX 4070 Ti Super 16 GB, driver 617.42 | Windows 11, Docker Desktop on WSL2; Windows keeps ~1.3 GB of VRAM | PyTorch 2.7.1 + CUDA 12.8 |
+| Linux server (from 2026-11-01) | A100-PCIE-40GB (250 W), driver 580.159.04 | Ubuntu 22.04, Apptainer 1.3.6, Xeon Gold 6330 (2.0 GHz, 112 threads), 251 GB RAM; weights on local disk | same images |
+
+## A100 40 GB (2026-11-06)
+
+| | Matrix-Game 2.0 | WorldMirror 2.0 |
+|---|---|---|
+| Model load (from local disk) | 53 s | 17–18 s |
+| Steady-state speed | **0.90 s per 12-frame step = 13.3 frames/s** (no offloading needed) | **0.23 s for 2 views, 1.4 s for 16 views** at 518 px; 0.50 s for 2 views at 952 px |
+| Against the RTX 4070 Ti Super | 1.7× faster (1.54 s per step) | 1.2–1.5× faster at 518 px, 1.8× at 952 px |
+| Upstream reference | 25 fps on A100/H100 (README); measured here: about half | — |
+| Peak VRAM | 14.2 GiB (60-frame session), 21.7 GiB (full 360-frame session, 120 steps) | 3–34 GiB depending on views, resolution and precision |
+| Largest input tried that fits | 360-frame session (upstream's default) | 32 views at 518 px; 32 views at 952 px with bf16 weights only |
+
+### Matrix-Game 2.0
+
+| Run | First session step 1 / 2 | Steps 3+, median | DiT / VAE per step | Peak VRAM |
+|---|---|---|---|---|
+| First session on the A100 (empty compile cache) | 311 s / 207 s (compile + autotune, 8.6 min in all) | 0.90 s | 0.65 s / 0.25 s | 14.2 GiB |
+| Default, warm cache | 9.2 s / 4.9 s | **0.90 s (13.3 frames/s)** | 0.64 s (4 × 161 ms) / 0.25 s | 14.2 GiB |
+| `--offload-encoders` | 16.7 s / 8.4 s | 0.91 s | 0.65 s / 0.25 s | 12.8 GiB |
+| `--max-frames 360 --steps 30` | 9.2 s / 5.0 s; setup 26.8 s (5.8 s at 60 frames) | 0.91 s | 0.65 s / 0.26 s | 16.2 GiB |
+| `--max-frames 360 --steps 120` (a full session) | as above | 0.91 s | 0.65 s / 0.26 s | 21.7 GiB |
+
+- With 40 GB there is no memory pressure, so offloading the encoders changes nothing except
+  a slower first step. Upstream's 360-frame session length fits: a full 120-step session
+  (about 2 minutes of video) holds 0.91 s per step to the end and peaks at 21.7 GiB.
+- Upstream's preview video (re-encoded from the start after every step) takes 0.47–0.50 s
+  per step here, twice the PC's 0.25 s: ffmpeg encodes on the CPU and the A100 has no
+  NVENC. An interactive session pays it every step (≈1.4 s per step in all); the
+  benchmark does not count it.
+- The one-time compile is cached in `$CACHE_DIR/matrix-game-2` (under `/bigtemp/bmz5ds`
+  since 2026-11-07; it was measured with the cache on the local disk).
+
+### WorldMirror 2.0
+
+Model inference, seconds (median of 3):
+
+| Views | 518 px default | 518 px bf16 | 952 px default | 952 px bf16 |
+|---|---|---|---|---|
+| 1 | 0.18 | 0.19 | 0.28 | 0.25 |
+| 2 | 0.23 | 0.22 | 0.50 | 0.44 |
+| 4 | 0.38 | 0.34 | 0.98 | 0.85 |
+| 8 | 0.69 | 0.61 | 2.06 | 1.83 |
+| 16 | 1.40 | 1.25 | 4.83 | 4.35 |
+| 32 | 3.03 | 2.71 | out of memory | 11.7 |
+| Peak VRAM at largest fit | 18.5 GiB | 14.4 GiB | 25.8 GiB (16 views) | 34.2 GiB |
+
+Throughput peaks at about 12 views/s at 518 px (13 with bf16) and 4 views/s at 952 px.
+
+Full app request (952 px, model already loaded):
+
+| Views | Total, default | Model | Masks + GLB + `.ply` (CPU) | Total, bf16 | Model | CPU |
+|---|---|---|---|---|---|---|
+| 2 | 10.0 s | 0.52 s | 9.5 s | 9.9 s | 0.56 s | 9.3 s |
+| 8 | 31.6 s | 2.2 s | 29.5 s | 32.4 s | 1.9 s | 30.6 s |
+| 32 | out of memory | — | — | 97.4 s | 11.7 s | 85.8 s |
+
+Post-processing runs on the CPU and is about twice as slow as on the PC (9.3 s against
+4.2 s for 2 views): the server's cores are slower one at a time (2.0–3.1 GHz). It takes
+over 90% of the request time.
+
+Head-motion look-around (Messy_Room, 16 frames, bf16, 518 px): one new head pose renders in
+3.6 ms median, 3.7 ms p95 (2.46M Gaussians), slightly slower than the PC's 3.2 ms.
 
 ## Summary (RTX 4070 Ti Super)
 

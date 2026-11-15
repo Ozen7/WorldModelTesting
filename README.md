@@ -2,6 +2,8 @@
 
 Reproducible Docker setups showing that open-source world models run on a single
 consumer GPU: an RTX 4070 Ti Super (16 GB) on Windows 11 with Docker Desktop on WSL2.
+Since 2026-11-01 the same images also run with Apptainer on a Linux server with an A100
+40 GB ([docs/apptainer.md](docs/apptainer.md)).
 The goal is a simple proof that each model runs, either a live world you can move
 around in or a generated or reconstructed 3D scene. These are not full-quality or
 production runs.
@@ -14,11 +16,11 @@ installed.
 
 | Model | What it does | Status on 16 GB | Weights | Guide |
 |---|---|---|---|---|
-| **WorldMirror 2.0** (Tencent HY-World 2.0) | Photos/video → 3D Gaussian splat + mesh, orbit in the browser | ✅ Runs: 2 views in 0.3–0.9 s of GPU time, ~5 s per full request | 5.2 GB | [docs/worldmirror.md](docs/worldmirror.md) |
-| **Matrix-Game 2.0** (Skywork) | Interactive video world model: camera and WASD keys drive the next frames | ✅ Runs: 1.5 s per step of 12 frames (7.8 fps) with encoders offloaded; one-time ~15 min compile | 11.8 GB | [docs/matrix-game-2.md](docs/matrix-game-2.md) |
+| **WorldMirror 2.0** (Tencent HY-World 2.0) | Photos/video → 3D Gaussian splat + mesh, orbit in the browser | ✅ Runs: 2 views in 0.3–0.9 s of GPU time, ~5 s per full request (A100: 0.2–0.5 s) | 5.2 GB | [docs/worldmirror.md](docs/worldmirror.md) |
+| **Matrix-Game 2.0** (Skywork) | Interactive video world model: camera and WASD keys drive the next frames | ✅ Runs: 1.5 s per step of 12 frames (7.8 fps) with encoders offloaded; one-time ~15 min compile (A100: 0.90 s, 13.3 fps) | 11.8 GB | [docs/matrix-game-2.md](docs/matrix-game-2.md) |
 | HY-World 2.0 world generation (Tencent) | Panorama → VLM-planned camera paths → WorldStereo views → 3DGS world | Containers built and checked, not run: needs ≥ 4 large GPUs | ~160 GB + 58–169 GB | [docs/hyworld-generation.md](docs/hyworld-generation.md) |
-| Matrix-Game 4.0 (Skywork) | Real-time neural re-rendering of a game engine, streamed over WebRTC | Notes only: over the 20 GB limit | ~24 GB | [docs/larger-models.md](docs/larger-models.md#matrix-game-40) |
-| MoVerse (Orange 3DV) | Image → panorama → 3D Gaussian scaffold → real-time explorable video | Notes only: over the 20 GB limit as shipped | 23 GB (17.6 GB with a patch) | [docs/larger-models.md](docs/larger-models.md#moverse) |
+| Matrix-Game 4.0 (Skywork) | Real-time neural re-rendering of a game engine, streamed over WebRTC | Notes only: over the 20 GB limit (exception approved 2026-11-05, not installed yet) | ~24 GB | [docs/larger-models.md](docs/larger-models.md#matrix-game-40) |
+| MoVerse (Orange 3DV) | Image → panorama → 3D Gaussian scaffold → real-time explorable video | Notes only: over the 20 GB limit as shipped (exception approved 2026-11-05, not installed yet) | 23 GB (17.6 GB with a patch) | [docs/larger-models.md](docs/larger-models.md#moverse) |
 | PanoWorld | Panoramic world generation | Skipped: 26 GB weights + 7B text encoder, 80 GB GPU | — | — |
 
 ## Quick start
@@ -47,7 +49,7 @@ installed.
    docker compose run --rm matrix-game-2             # type keys to step the world
    ```
 
-Generation speed on the 16 GB card, and scripts to measure another GPU:
+Generation speed on the 16 GB card and the A100, and scripts to measure another GPU:
 [docs/benchmarks.md](docs/benchmarks.md).
 
 To steer both models with recorded head rotation from a VR headset (the Who Is Alyx

@@ -1,0 +1,147 @@
+{
+  "model": "WorldMirror 2.0",
+  "gpu": "NVIDIA A100-PCIE-40GB",
+  "driver": "580.159.04",
+  "torch": "2.7.1+cu128",
+  "host": "cougar01",
+  "time": "2026-11-06T00:28:00",
+  "precision": "bf16-weights",
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "load_s": 17.97,
+  "inference": [
+    {
+      "size": 518,
+      "views": 1,
+      "resolution": "518x350",
+      "median_s": 0.19,
+      "min_s": 0.183,
+      "views_per_s": 5.26,
+      "peak_vram_gib": 2.97
+    },
+    {
+      "size": 518,
+      "views": 2,
+      "resolution": "518x350",
+      "median_s": 0.223,
+      "min_s": 0.221,
+      "views_per_s": 8.97,
+      "peak_vram_gib": 3.12
+    },
+    {
+      "size": 518,
+      "views": 4,
+      "resolution": "518x350",
+      "median_s": 0.342,
+      "min_s": 0.338,
+      "views_per_s": 11.71,
+      "peak_vram_gib": 3.88
+    },
+    {
+      "size": 518,
+      "views": 8,
+      "resolution": "518x350",
+      "median_s": 0.608,
+      "min_s": 0.607,
+      "views_per_s": 13.17,
+      "peak_vram_gib": 5.4
+    },
+    {
+      "size": 518,
+      "views": 16,
+      "resolution": "518x350",
+      "median_s": 1.245,
+      "min_s": 1.241,
+      "views_per_s": 12.85,
+      "peak_vram_gib": 8.4
+    },
+    {
+      "size": 518,
+      "views": 32,
+      "resolution": "518x350",
+      "median_s": 2.706,
+      "min_s": 2.696,
+      "views_per_s": 11.82,
+      "peak_vram_gib": 14.44
+    },
+    {
+      "size": 952,
+      "views": 1,
+      "resolution": "952x630",
+      "median_s": 0.247,
+      "min_s": 0.244,
+      "views_per_s": 4.05,
+      "peak_vram_gib": 4.38
+    },
+    {
+      "size": 952,
+      "views": 2,
+      "resolution": "952x630",
+      "median_s": 0.435,
+      "min_s": 0.433,
+      "views_per_s": 4.6,
+      "peak_vram_gib": 4.88
+    },
+    {
+      "size": 952,
+      "views": 4,
+      "resolution": "952x630",
+      "median_s": 0.854,
+      "min_s": 0.85,
+      "views_per_s": 4.68,
+      "peak_vram_gib": 7.39
+    },
+    {
+      "size": 952,
+      "views": 8,
+      "resolution": "952x630",
+      "median_s": 1.829,
+      "min_s": 1.818,
+      "views_per_s": 4.38,
+      "peak_vram_gib": 12.42
+    },
+    {
+      "size": 952,
+      "views": 16,
+      "resolution": "952x630",
+      "median_s": 4.352,
+      "min_s": 4.344,
+      "views_per_s": 3.68,
+      "peak_vram_gib": 21.05
+    },
+    {
+      "size": 952,
+      "views": 32,
+      "resolution": "952x630",
+      "median_s": 11.706,
+      "min_s": 11.703,
+      "views_per_s": 2.73,
+      "peak_vram_gib": 34.16
+    }
+  ],
+  "app_request": [
+    {
+      "views": 2,
+      "total_s": 9.9,
+      "inference_s": 0.56,
+      "postprocess_s": 9.34,
+      "ply_mib": 49.4,
+      "status": "Reconstruction Success (2 frames, 9.9s)."
+    },
+    {
+      "views": 8,
+      "total_s": 32.43,
+      "inference_s": 1.88,
+      "postprocess_s": 30.55,
+      "ply_mib": 186.9,
+      "status": "Reconstruction Success (8 frames, 32.4s)."
+    },
+    {
+      "views": 32,
+      "total_s": 97.44,
+      "inference_s": 11.68,
+      "postprocess_s": 85.76,
+      "ply_mib": 318.2,
+      "status": "Reconstruction Success (32 frames, 97.4s)."
+    }
+  ]
+}

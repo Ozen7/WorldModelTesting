@@ -38,7 +38,8 @@ p.add_argument("--out", default="/outputs/benchmarks")
 p.add_argument("--offload-encoders", action="store_true",
                help="move the VAE encoder + CLIP (only used for the start image) to CPU before step 1")
 p.add_argument("--actions", help="actions.json (e.g. from phone/headset_to_actions.py) instead of the fixed "
-                                 "script: per step, a mouse [pitch, yaw] or one [pitch, yaw] per frame")
+                                 "script: per step, a mouse [pitch, yaw] or one [pitch, yaw] per frame, and "
+                                 "a keyboard [W, S, A, D] or one per frame (values may be fractional)")
 args = p.parse_args()
 
 # Camera key, movement key per step: walk, turn while walking, strafe, look up/down.
@@ -103,23 +104,28 @@ def scripted_action(mode="universal"):
             torch.cuda.empty_cache()
             steps[-1]["start"] = now()
     return {"mouse": torch.tensor(mouse, dtype=torch.float32).cuda(),
-            "keyboard": torch.tensor(keyboard).cuda()}
+            "keyboard": torch.tensor(keyboard, dtype=torch.float32).cuda()}
 
 
 real_cond_current = ci.cond_current
 
 
 def per_frame_cond_current(conditional_dict, current_start_frame, num_frame_per_block, replace=None, mode="universal"):
-    """Upstream copies one [pitch, yaw] over all frames of a step; also accept one per frame."""
-    mouse = replace.get("mouse") if isinstance(replace, dict) else None
-    if mouse is None or mouse.dim() == 1:
+    """Upstream copies one [pitch, yaw] and one [W, S, A, D] over all frames of a step; also
+    accept one per frame for either (key values may be fractional)."""
+    if not isinstance(replace, dict):
         return real_cond_current(conditional_dict, current_start_frame, num_frame_per_block, replace, mode)
-    out = real_cond_current(conditional_dict, current_start_frame, num_frame_per_block, dict(replace, mouse=mouse[0]), mode)
+    per_frame = {k: v for k, v in replace.items() if k in ("mouse", "keyboard") and v.dim() == 2}
+    if not per_frame:
+        return real_cond_current(conditional_dict, current_start_frame, num_frame_per_block, replace, mode)
+    first = {k: (v[0] if k in per_frame else v) for k, v in replace.items()}
+    out = real_cond_current(conditional_dict, current_start_frame, num_frame_per_block, first, mode)
     final = 1 + 4 * (current_start_frame + num_frame_per_block - 1)
     expected = 1 + 4 * (num_frame_per_block - 1) if current_start_frame == 0 else 4 * num_frame_per_block
-    assert len(mouse) == expected, f"step needs {expected} per-frame mouse values, got {len(mouse)}"
-    # the step's slice of the condition returned above is a view, so this reaches it too
-    conditional_dict["mouse_cond"][:, final - len(mouse): final] = mouse[None]
+    for k, v in per_frame.items():
+        assert len(v) == expected, f"step needs {expected} per-frame {k} values, got {len(v)}"
+        # the step's slice of the condition returned above is a view, so this reaches it too
+        conditional_dict[f"{k}_cond"][:, final - len(v): final] = v[None].to(conditional_dict[f"{k}_cond"].dtype)
     return out
 
 

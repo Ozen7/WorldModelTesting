@@ -86,7 +86,9 @@ for size in ints(args.sizes):
             # Over 16 GB, Windows (WDDM) often fails with "CUDA driver error: device not
             # ready" instead of a clean OOM, and the CUDA context is unusable afterwards.
             row = {"size": size, "views": n, "error": f"did not fit: {str(e).splitlines()[0][:70]}"}
-            broken = True
+            # A clean out-of-memory error (Linux) leaves the context usable; WDDM's does not.
+            broken = broken or "out of memory" not in str(e)
+            torch.cuda.empty_cache()
         rows.append(row)
         print(row, flush=True)
 
@@ -111,7 +113,9 @@ for n in ints(args.app_views):
     except RuntimeError as e:
         app_rows.append({"views": n, "error": f"did not fit: {str(e).splitlines()[0][:70]}"})
         print(app_rows[-1], flush=True)
-        broken = True
+        broken = "out of memory" not in str(e)
+        pipe._run_inference = real_run_inference
+        torch.cuda.empty_cache()
         continue
     pipe._run_inference = real_run_inference
     gs = os.path.join(target_dir, "gaussians.ply")

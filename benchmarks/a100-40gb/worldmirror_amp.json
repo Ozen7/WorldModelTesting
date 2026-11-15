@@ -1,0 +1,118 @@
+{
+  "model": "WorldMirror 2.0",
+  "gpu": "NVIDIA A100-PCIE-40GB",
+  "driver": "580.159.04",
+  "torch": "2.7.1+cu128",
+  "host": "cougar01",
+  "time": "2026-11-06T00:23:39",
+  "precision": "fp32-weights+bf16-autocast",
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "load_s": 17.54,
+  "inference": [
+    {
+      "size": 518,
+      "views": 1,
+      "resolution": "518x350",
+      "median_s": 0.18,
+      "min_s": 0.174,
+      "views_per_s": 5.54,
+      "peak_vram_gib": 6.53
+    },
+    {
+      "size": 518,
+      "views": 2,
+      "resolution": "518x350",
+      "median_s": 0.234,
+      "min_s": 0.233,
+      "views_per_s": 8.53,
+      "peak_vram_gib": 6.69
+    },
+    {
+      "size": 518,
+      "views": 4,
+      "resolution": "518x350",
+      "median_s": 0.378,
+      "min_s": 0.372,
+      "views_per_s": 10.58,
+      "peak_vram_gib": 7.43
+    },
+    {
+      "size": 518,
+      "views": 8,
+      "resolution": "518x350",
+      "median_s": 0.686,
+      "min_s": 0.684,
+      "views_per_s": 11.67,
+      "peak_vram_gib": 9.02
+    },
+    {
+      "size": 518,
+      "views": 16,
+      "resolution": "518x350",
+      "median_s": 1.398,
+      "min_s": 1.395,
+      "views_per_s": 11.44,
+      "peak_vram_gib": 12.15
+    },
+    {
+      "size": 518,
+      "views": 32,
+      "resolution": "518x350",
+      "median_s": 3.031,
+      "min_s": 3.027,
+      "views_per_s": 10.56,
+      "peak_vram_gib": 18.46
+    },
+    {
+      "size": 952,
+      "views": 1,
+      "resolution": "952x630",
+      "median_s": 0.275,
+      "min_s": 0.275,
+      "views_per_s": 3.63,
+      "peak_vram_gib": 8.11
+    },
+    {
+      "size": 952,
+      "views": 2,
+      "resolution": "952x630",
+      "median_s": 0.503,
+      "min_s": 0.502,
+      "views_per_s": 3.98,
+      "peak_vram_gib": 8.66
+    },
+    {
+      "size": 952,
+      "views": 4,
+      "resolution": "952x630",
+      "median_s": 0.979,
+      "min_s": 0.977,
+      "views_per_s": 4.09,
+      "peak_vram_gib": 11.09
+    },
+    {
+      "size": 952,
+      "views": 8,
+      "resolution": "952x630",
+      "median_s": 2.064,
+      "min_s": 2.059,
+      "views_per_s": 3.88,
+      "peak_vram_gib": 16.34
+    },
+    {
+      "size": 952,
+      "views": 16,
+      "resolution": "952x630",
+      "median_s": 4.831,
+      "min_s": 4.809,
+      "views_per_s": 3.31,
+      "peak_vram_gib": 25.84
+    },
+    {
+      "size": 952,
+      "views": 32,
+      "error": "did not fit: CUDA out of memory. Tried to allocate 880.00 MiB. GPU 0 has a total ca"
+    }
+  ],
+  "app_request": []
+}

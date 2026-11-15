@@ -30,8 +30,15 @@ fetch() {
     echo "[cached] $dest"
   else
     echo "[download] $repo@${rev:0:8}/$path -> $dest"
-    curl -L --fail --progress-bar --retry 5 --retry-delay 10 -C - -o "$dest" \
-      "https://huggingface.co/$repo/resolve/$rev/$path"
+    # curl's own --retry skips some errors (e.g. 92, an HTTP/2 stream reset); each new attempt
+    # resumes from what is already on disk (-C -).
+    local try
+    for try in 1 2 3 4 5; do
+      curl -L --fail --progress-bar --retry 5 --retry-delay 10 -C - -o "$dest" \
+        "https://huggingface.co/$repo/resolve/$rev/$path" && break
+      echo "[retry $try/5] download interrupted, resuming in 10 s" >&2
+      sleep 10
+    done
     fresh=1
   fi
   local actual

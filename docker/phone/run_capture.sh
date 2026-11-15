@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run a prepared phone capture through WorldMirror 2.0 and Matrix-Game 2.0.
 #   bash phone/run_capture.sh <name>     (from docker/; <name> is a folder in outputs/phone/)
-# Prepare the capture first with phone/prepare_capture.py (see docs/phone-input.md).
+# Prepare the capture first with phone/prepare_capture.py. Superseded by the motion-trace
+# approach (docs/motion-input.md); kept as the record of the ARKitScenes run.
 # Results land next to the inputs:
 #   outputs/phone/<name>/worldmirror/with-poses/    frames + the phone's ARKit cameras as priors
 #   outputs/phone/<name>/worldmirror/frames-only/   frames alone; the model estimates the cameras
