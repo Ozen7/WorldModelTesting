@@ -71,16 +71,18 @@ comes from that PC.
    license limits distribution to its Territory (not the EU, UK or South Korea). The
    Matrix-Game image is public (MIT).
 
-## Status (as of 2026-11-07)
+## Status (as of 2026-11-15)
 
 | Model | Status | Weights | Guide |
 |---|---|---|---|
 | WorldMirror 2.0 (HY-World 2.0 reconstruction) | Runs. Photos/video → 3DGS + mesh; Gradio on :8081. A100: 2 views in 0.23 s (518 px) / 0.50 s (952 px), 32 views fit; app post-processing on the slow server CPU dominates (9.9 s for 2 views). RTX: 0.3–0.9 s | 5.2 GB | `docs/worldmirror.md` |
 | Matrix-Game 2.0 | Runs. A100: 0.90 s per 12-frame step (13.3 fps), no offloading needed, 360-frame sessions fit (16 GiB at 30 steps); one-time compile 8.6 min. RTX: 1.54 s (7.8 fps) with encoders offloaded, 60-frame sessions only. `torchao` pinned to 0.11.0 for torch 2.7.1 | 11.8 GB | `docs/matrix-game-2.md` |
-| HY-World 2.0 panorama (Qwen backend) | Bring-up on the A100 started 2026-11-07: a 360° panorama from one image, viewed with the head trace (rotation only). World generation (planning, WorldStereo, 3DGS) is not run, by the user's choice (2026-11-07) | ~58 GB, approved 2026-11-07 | `docs/hyworld-generation.md` |
-| Matrix-Game 4.0 | Bring-up on the A100 started 2026-11-07 (one scene, `--preset realtime`). Risk: torch 2.12 cu132 vs driver 580 (CUDA 13.0) | ~24 GB, approved 2026-11-05 | `docs/matrix-game-4.md` (in progress) |
-| MoVerse | Bring-up on the A100 started 2026-11-07 (stage III live roaming, bundled `alcove` scene, as shipped) | 23.3 GB, approved 2026-11-05 | `docs/moverse.md` (in progress) |
-| PanoWorld (`ostadabbas/PanoWorld`, Cosmos-Predict2.5-2B fine-tune) | Bring-up on the A100 started 2026-11-07. Upstream says 80 GB GPU, ~7 min per 5 s 360° clip. `nvidia/Cosmos-Predict2.5-2B` is gated (needs the user's HF token) | 4.6 GB checkpoint + Cosmos deps, approved 2026-11-07 | `docs/panoworld.md` (in progress) |
+| HY-World 2.0 panorama (Qwen backend) | Bring-up on the A100 started 2026-11-07: a 360° panorama from one image, viewed with the head trace (rotation only). Weights downloaded, `hyworld-pano.sif` built (with `peft`); no panorama generated yet. The look-around viewer was only tested on upstream's example panorama (`case000`). World generation (planning, WorldStereo, 3DGS) is not run, by the user's choice (2026-11-07) | ~58 GB, approved 2026-11-07 | `docs/hyworld-generation.md` |
+| Matrix-Game 4.0 | Bring-up on the A100 started 2026-11-07 (one scene, `--preset realtime`). Weights downloaded and verified, `matrix-game-4.sif` built; not run on the GPU yet. Risk: torch 2.12 cu132 vs driver 580 (CUDA 13.0) | ~24 GB, approved 2026-11-05 | `docs/matrix-game-4.md` (in progress) |
+| MoVerse | Bring-up on the A100 started 2026-11-07 (stage III live roaming, bundled `alcove` scene, as shipped). Weights SHA256-checked, `moverse.sif` built, headless driver written; not run on the GPU yet | 23.3 GB, approved 2026-11-05 | `docs/moverse.md` (in progress) |
+| PanoWorld (`ostadabbas/PanoWorld`, Cosmos-Predict2.5-2B fine-tune) | Bring-up on the A100 started 2026-11-07. Upstream says 80 GB GPU, ~7 min per 5 s 360° clip. All weights fetched, including the gated Cosmos files. The first image build failed in `%post` (bash-only syntax under `/bin/sh`); fixed 2026-11-15, not rebuilt yet | 4.6 GB checkpoint + Cosmos deps, approved 2026-11-07 | `docs/panoworld.md` (in progress) |
+
+**On hold since 2026-11-15, by the user's request:** another user's job is on the A100 (20.7 GB) and may be profiling, so no compute-heavy work (GPU runs, image builds) until the user says to go on.
 
 A100 numbers are in `docs/benchmarks.md` and `benchmarks/a100-40gb/` (2026-11-06).
 Matrix-Game reaches about half of upstream's 25 fps claim on this A100 (PCIe, 250 W).
@@ -137,8 +139,8 @@ world the model generates or reconstructs. Its camera images are never the scene
    plays a run's generated frames on the head trace's clock (each frame shown when it would
    be ready), side by side with the head (yaw tape, pitch bar, position trail). Each run
    writes a `stream.json` (schema in the script's docstring). Offline methods (PanoWorld,
-   HY-World) show their pre-generation time as a caption and are then viewed live. Still to
-   do for Matrix-Game 2.0 and WorldMirror (timings in the benchmark and timing JSONs).
+   HY-World) show their pre-generation time as a caption and are then viewed live. Done for
+   Matrix-Game 2.0 and WorldMirror (`realtime.mp4` in their head-motion output folders, 2026-11-07).
 4. Mapping follow-ups the user hasn't decided on: a lower left-turn cap (e.g. 0.07) to stop
    the end-of-clip breaks; running the closed loop's measurement on the GPU (0.39 s per
    step on the CPU now); several runs per variant to tell chance from effect; a

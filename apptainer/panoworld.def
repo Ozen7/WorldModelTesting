@@ -44,9 +44,11 @@ From: nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
     export TMPDIR=/opt/build-tmp UV_CACHE_DIR=/opt/build-tmp/uv-cache UV_LINK_MODE=hardlink \
         UV_HTTP_TIMEOUT=600 UV_PYTHON_DOWNLOADS=never CUDA_NAME=cu128
     mkdir -p "$TMPDIR"
-    py=cpython-3.10.18+20250818-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+    # %post runs under /bin/sh (dash), so the "+" in the file name is URL-encoded by hand here
+    # (bash's ${py/+/%2B} failed the first build with "Bad substitution").
+    py=cpython-3.10.18%2B20250818-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
     curl -fL --retry 5 -o "$TMPDIR/py.tar.gz" \
-        "https://github.com/astral-sh/python-build-standalone/releases/download/20250818/${py/+/%2B}"
+        "https://github.com/astral-sh/python-build-standalone/releases/download/20250818/$py"
     echo "7dc5b808f8c33101e954c9ec10b6128bd81f659eb00ef1837ebf86e9bf922d65  $TMPDIR/py.tar.gz" | sha256sum -c -
     mkdir -p /opt/python && tar -xzf "$TMPDIR/py.tar.gz" -C /opt/python      # -> /opt/python/python/bin/python3.10
 
