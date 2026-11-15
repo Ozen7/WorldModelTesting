@@ -23,7 +23,9 @@ RUN uv pip install torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 \
 
 COPY hyworld2/panogen/requirements.txt /tmp/requirements.txt
 COPY --from=docker hyworld-pano/requirements.lock.txt /tmp/constraints.txt
-RUN uv pip install -r /tmp/requirements.txt -c /tmp/constraints.txt
+# peft: diffusers' load_lora_weights (the HY-Pano 2.0 LoRA) needs it, but upstream's
+# panogen/requirements.txt does not list it. Same version as the worldgen requirements.
+RUN uv pip install -r /tmp/requirements.txt peft==0.18.1 -c /tmp/constraints.txt
 
 COPY hyworld2/panogen /app/hyworld2/panogen
 COPY License.txt /app/License.txt

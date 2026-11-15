@@ -1,0 +1,72 @@
+# MoVerse (stage III: real-time video from a Gaussian scaffold) for Apptainer. No Docker image
+# exists for it; this definition is the only recipe. Build from the repo root without root:
+#   bash apptainer/moverse/build.sh            (FAKEROOT build, ~30 min, image ~12 GB)
+# Python 3.10 and torch 2.6.0 (+cu124, from PyPI) as in MoVerse/requirements.txt, every
+# package held to apptainer/moverse/requirements.lock.txt. gsplat's CUDA kernels are compiled
+# here for TORCH_CUDA_ARCH_LIST: 8.0 = A100; add e.g. "8.0;8.9" for an RTX 40 card.
+# Depth-Anything-3, FLUX and the Gaussian predictor (stages I-II, scene creation) are not set up.
+Bootstrap: docker
+From: nvidia/cuda:12.4.1-devel-ubuntu22.04
+
+%arguments
+    TORCH_CUDA_ARCH_LIST=8.0
+
+%files
+    MoVerse /app
+    apptainer/moverse/requirements.lock.txt /opt/constraints.txt
+
+%environment
+    export VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONPATH=/app
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl ffmpeg git libgl1 libglib2.0-0 xz-utils
+    rm -rf /var/lib/apt/lists/*
+
+    curl -LsSf https://github.com/astral-sh/uv/releases/download/0.8.12/uv-x86_64-unknown-linux-gnu.tar.gz \
+        | tar -xz --strip-components=1 -C /usr/local/bin
+    export UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR=/opt/python VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH
+    uv venv --python 3.10 /opt/venv
+
+    # Upstream's requirements.txt, resolved once and locked (gsplat is built below).
+    grep -v '^gsplat==' /opt/constraints.txt > /opt/requirements.txt
+    uv pip install -r /opt/requirements.txt
+    python -c "import torch; assert torch.__version__.startswith('2.6.0') and torch.version.cuda == '12.4', torch.__version__"
+    # torch 2.6 wheels use the pre-C++11 ABI, hence cxx11abiFALSE.
+    uv pip install "https://github.com/Dao-AILab/flash-attention/releases/download/v2.7.4.post1/flash_attn-2.7.4.post1+cu12torch2.6cxx11abiFALSE-cp310-cp310-linux_x86_64.whl"
+
+    # gsplat: PyPI's wheel compiles its CUDA kernels on first use; build them now instead.
+    TORCH_CUDA_ARCH_LIST="{{ TORCH_CUDA_ARCH_LIST }}" MAX_JOBS=16 \
+        uv pip install --no-build-isolation --no-binary gsplat -c /opt/constraints.txt gsplat
+    python -c "import gsplat; from gsplat import csrc; print('gsplat', gsplat.__version__, csrc.__file__)"
+
+    # Vue frontend for the web server (served at /moverse/), from the pinned pnpm lock file.
+    curl -LsSf -o /opt/node.tar.xz https://nodejs.org/dist/v20.18.3/node-v20.18.3-linux-x64.tar.xz
+    echo "595bcc9a28e6d1ee5fc7277b5c3cb029275b98ec0524e162a0c566c992a7ee5c  /opt/node.tar.xz" | sha256sum -c -
+    mkdir -p /opt/node && tar -xJf /opt/node.tar.xz --strip-components=1 -C /opt/node && rm /opt/node.tar.xz
+    export PATH=/opt/node/bin:$PATH npm_config_cache=/opt/npm-cache
+    npm install -g pnpm@9.15.9
+    cd /app/world_engine
+    pnpm install --frozen-lockfile --store-dir /opt/pnpm-store
+    pnpm run build
+    rm -rf node_modules /opt/pnpm-store /opt/npm-cache /opt/node
+
+    # %files copies the whole submodule; drop what stage III doesn't use.
+    rm -rf /app/.git /app/asset
+    # Mount points: weights at /app/checkpoints (read-only); outputs, motion data, caches.
+    # The server creates world_engine/generated at import; it must exist in the read-only image.
+    mkdir -p /app/checkpoints /app/world_engine/generated /outputs /phone /datasets /cache
+
+%runscript
+    # run_sh/run_web_server_pano_gs.sh, but listening on localhost only (Apptainer shares the
+    # host network). The stage I-II paths it passes are the defaults anyway.
+    cd /app
+    exec python world_engine/server_pano_gs.py \
+        --config_path configs/inference/cond_inference_multi.yaml \
+        --scenes_config world_engine/scenes_gs.yaml \
+        --translation_step 0.02 --rotation_step_deg 0.05 --render_fov_deg 85 \
+        --taehv --show_render --taehv_checkpoint checkpoints/taew2_1.pth \
+        --host 127.0.0.1 --port 8889 "$@"
