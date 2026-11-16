@@ -10,11 +10,29 @@ scene, plus timing. Full-quality runs are not the goal. The proposal
 direction; the real scope is smaller. Repo: github.com/Ozen7/WorldModelTesting (this
 folder is the root). Docker Hub account: `nozer7`.
 
-## This machine: Linux, one A100 40 GB, Apptainer
+## Machines: UVA CS servers, Apptainer, SLURM
 
-The project moved here on 2026-11-01 from a Windows 11 PC (RTX 4070 Ti Super 16 GB, 64 GB
-RAM, Docker Desktop on WSL2). Every number in `docs/` and `benchmarks/rtx-4070-ti-super/`
-comes from that PC.
+The project moved on 2026-11-01 from a Windows 11 PC (RTX 4070 Ti Super 16 GB, 64 GB RAM,
+Docker Desktop on WSL2; every number in `benchmarks/rtx-4070-ti-super/` and the older parts of
+`docs/` comes from it) to cougar01 (one A100-PCIE 40 GB, direct SSH; the A100 numbers of
+2026-11-06 and the head-motion bring-up). **Since 2026-11-15 the work runs as SLURM jobs:**
+
+- Development happens on **gpusrv09** (4 × RTX 4000 Ada 20 GB, sm_89, driver 580.159.04 /
+  CUDA 13.0, 1.8 TB local disk; direct SSH, not part of SLURM, meant for development and short
+  runs). Builds and quick checks run here.
+- GPU jobs go to SLURM, submitted from **portal** (or NoMachine); gpusrv* has no `sbatch`, and
+  SSH from gpusrv09 to portal needs the user's password. Job scripts and the submit commands are
+  in `slurm/` (`slurm/README.md`). Partition `gpu` (2 h default, 4 days max); request GPUs with
+  `--gres=gpu:1 --constraint=<feature>`: `a100_40gb` (cheetah01, 4 × A100 40 GB) or
+  `h100_94gb` (serval03 1 × H100 NVL 94 GB, serval06-09 2 each). Compute nodes see `/u` and
+  `/bigtemp`; `module load apptainer` works there.
+- In SLURM jobs skip `flock /bigtemp/bmz5ds/gpu.lock` (the allocation is exclusive); each job
+  gets its own `TMP_DIR=/bigtemp/bmz5ds/tmp/slurm-<id>` (`slurm/common.sh`).
+- Images with compiled kernels: `moverse.sif` (gsplat, sm_80; runs on any 8.x GPU, not on the
+  H100's sm_90) and `worldmirror.sif` (gsplat, 8.0 and 8.9). The others use prebuilt wheels that
+  include sm_90.
+- `/bigtemp` from gpusrv09 on 2026-11-15: ~3 ms per file create, ~350 MB/s writes (cougar01 saw
+  ~1 s per create when it was congested on 2026-11-07).
 
 - **There is no Docker here, and you have no sudo.** Use `apptainer/run.sh <service>` in
   place of `docker compose run --rm <service>`. Setup and the command translation are in
@@ -77,12 +95,13 @@ comes from that PC.
 |---|---|---|---|
 | WorldMirror 2.0 (HY-World 2.0 reconstruction) | Runs. Photos/video → 3DGS + mesh; Gradio on :8081. A100: 2 views in 0.23 s (518 px) / 0.50 s (952 px), 32 views fit; app post-processing on the slow server CPU dominates (9.9 s for 2 views). RTX: 0.3–0.9 s | 5.2 GB | `docs/worldmirror.md` |
 | Matrix-Game 2.0 | Runs. A100: 0.90 s per 12-frame step (13.3 fps), no offloading needed, 360-frame sessions fit (16 GiB at 30 steps); one-time compile 8.6 min. RTX: 1.54 s (7.8 fps) with encoders offloaded, 60-frame sessions only. `torchao` pinned to 0.11.0 for torch 2.7.1 | 11.8 GB | `docs/matrix-game-2.md` |
-| HY-World 2.0 panorama (Qwen backend) | Bring-up on the A100 started 2026-11-07: a 360° panorama from one image, viewed with the head trace (rotation only). Weights downloaded, `hyworld-pano.sif` built (with `peft`); no panorama generated yet. The look-around viewer was only tested on upstream's example panorama (`case000`). World generation (planning, WorldStereo, 3DGS) is not run, by the user's choice (2026-11-07) | ~58 GB, approved 2026-11-07 | `docs/hyworld-generation.md` |
-| Matrix-Game 4.0 | Bring-up on the A100 started 2026-11-07 (one scene, `--preset realtime`). Weights downloaded and verified, `matrix-game-4.sif` built; not run on the GPU yet. Risk: torch 2.12 cu132 vs driver 580 (CUDA 13.0) | ~24 GB, approved 2026-11-05 | `docs/matrix-game-4.md` (in progress) |
-| MoVerse | Bring-up on the A100 started 2026-11-07 (stage III live roaming, bundled `alcove` scene, as shipped). Weights SHA256-checked, `moverse.sif` built, headless driver written; not run on the GPU yet | 23.3 GB, approved 2026-11-05 | `docs/moverse.md` (in progress) |
-| PanoWorld (`ostadabbas/PanoWorld`, Cosmos-Predict2.5-2B fine-tune) | Bring-up on the A100 started 2026-11-07. Upstream says 80 GB GPU, ~7 min per 5 s 360° clip. All weights fetched, including the gated Cosmos files. The first image build failed in `%post` (bash-only syntax under `/bin/sh`); fixed 2026-11-15, not rebuilt yet | 4.6 GB checkpoint + Cosmos deps, approved 2026-11-07 | `docs/panoworld.md` (in progress) |
+| HY-World 2.0 panorama (Qwen backend) | Bring-up on the A100 started 2026-11-07: a 360° panorama from one image, viewed with the head trace (rotation only). **Runs (SLURM 6938316, A100-SXM4-80GB on cheetah04, 2026-11-16, no offload): 147 s per 1920×960 panorama (40 steps × 3.23 s), peak 62 GiB (needs offloading on 40 GB, not tried); 705 s one-time weight placement (lazy reads from /bigtemp); head views 0.76 ms each on the GPU, 15.8 ms on the CPU; `realtime.mp4` done.** World generation (planning, WorldStereo, 3DGS) is not run, by the user's choice (2026-11-07) | ~58 GB, approved 2026-11-07 | `docs/hyworld-generation.md` |
+| Matrix-Game 4.0 | Bring-up started 2026-11-07 (one scene, `--preset realtime`). Weights downloaded and verified, `matrix-game-4.sif` built. **Runs (SLURM 6938314, A100-SXM4-80GB on cheetah04, 2026-11-16): 34.1 fps model throughput (upstream ~38–39 on the same GPU), 116 ms per 4-frame block, 29.9 fps online at 40 fps capture, peak 21 GB; head trace: 176 ms head-to-display, yaw RMS 9.3°, coherent picture; `realtime.mp4` done.** A100 40 GB not run yet (21 GB peak should fit) | ~24 GB, approved 2026-11-05 | `docs/matrix-game-4.md` (in progress) |
+| MoVerse | Stage III live roaming, bundled `alcove` scene, as shipped. **Runs (SLURM 6938315, A100-SXM4-80GB on cheetah04, 2026-11-16): 6.96 fps with TAEHV (573 ms per 4-frame chunk, DiT 449 ms), 5.80 fps with the Wan VAE; peak 14–18 GB; head trace: 0.96 s behind the head, follows yaw/pitch/position; `realtime.mp4` done.** gsplat is sm_80 only (no H100) | 23.3 GB, approved 2026-11-05 | `docs/moverse.md` (in progress) |
+| PanoWorld (`ostadabbas/PanoWorld`, Cosmos-Predict2.5-2B fine-tune) | Bring-up on the A100 started 2026-11-07. Upstream says 80 GB GPU, ~7 min per 5 s 360° clip. All weights fetched, including the gated Cosmos files. `panoworld.sif` built on gpusrv09 2026-11-15 (14 min; the `%post` fix and `apptainer/panoworld/uv.lock`, 340 packages); Config-only checkpoints skipped by `profile_generate.py`. **Runs on the H100 NVL (SLURM 6938469, 2026-11-15): 655 s per 5.8 s 360° clip (pass 1 80 s, pass 2 219 s, ~340 s loading weights from /bigtemp), peak 38.2 GiB; head views 8.1 ms each on the CPU; `realtime.mp4` done.** A100 40 GB not tried (38.2 GiB peak should just fit) | 4.6 GB checkpoint + Cosmos deps, approved 2026-11-07 | `docs/panoworld.md` (in progress) |
 
-**On hold since 2026-11-15, by the user's request:** another user's job is on the A100 (20.7 GB) and may be profiling, so no compute-heavy work (GPU runs, image builds) until the user says to go on.
+The cougar01 hold of 2026-11-15 (another user's job on its A100) is over: the user moved the
+work to gpusrv09 + SLURM the same day and asked for the PanoWorld fix and the SLURM jobs.
 
 A100 numbers are in `docs/benchmarks.md` and `benchmarks/a100-40gb/` (2026-11-06).
 Matrix-Game reaches about half of upstream's 25 fps claim on this A100 (PCIe, 250 W).
@@ -132,6 +151,9 @@ world the model generates or reconstructs. Its camera images are never the scene
    `apptainer/<model>.def`, `apptainer/run_<model>.sh`, `docs/<model>.md`,
    `benchmarks/a100-40gb/<model>_*.json` and `outputs/phone/a100/alyx-p43-0500/<model>/`.
    Merge their run/download pieces into `run.sh`/`download_weights.sh`/`setup.sh` afterwards.
+   **All four ran on SLURM 2026-11-15/16** (results in each guide and `benchmarks/<gpu>/`).
+   Still open: the 40 GB A100 runs (PanoWorld and MG4 should fit; HY-Pano needs `--offload
+   group`), the comparison page, and merging the per-model scripts.
    The user's HF token goes in `/bigtemp/bmz5ds/hf_token` (mode 600; pass it into
    containers as `HF_TOKEN`, never print it). Access granted 2026-11-07 to
    `nvidia/Cosmos-Predict2.5-2B` (PanoWorld). `facebook/sam3` is not needed (no worldgen).
@@ -140,7 +162,9 @@ world the model generates or reconstructs. Its camera images are never the scene
    be ready), side by side with the head (yaw tape, pitch bar, position trail). Each run
    writes a `stream.json` (schema in the script's docstring). Offline methods (PanoWorld,
    HY-World) show their pre-generation time as a caption and are then viewed live. Done for
-   Matrix-Game 2.0 and WorldMirror (`realtime.mp4` in their head-motion output folders, 2026-11-07).
+   Matrix-Game 2.0 and WorldMirror (2026-11-07, cougar01) and for Matrix-Game 4.0, MoVerse,
+   HY-Pano and PanoWorld (2026-11-15/16, SLURM): `realtime.mp4` in
+   `outputs/phone/<gpu tag>/alyx-p43-0500/<model>/`.
 4. Mapping follow-ups the user hasn't decided on: a lower left-turn cap (e.g. 0.07) to stop
    the end-of-clip breaks; running the closed loop's measurement on the GPU (0.39 s per
    step on the CPU now); several runs per variant to tell chance from effect; a

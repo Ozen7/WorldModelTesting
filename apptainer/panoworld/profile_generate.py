@@ -149,6 +149,39 @@ def load_wrapper(f, *a, **kw):
 torch.load = load_wrapper
 generate_pano.torch.load = load_wrapper
 
+# ---------------- config-only checkpoint lookups ----------------
+# Building the model config imports every module in cosmos_predict2.experiments
+# (configs/video2world/config.py: import_all_modules_from_package), and several training
+# experiments there (cosmos_nemo_assets*, action, groot, multiview/waymo) call
+# get_checkpoint_path() at import time only to fill in a fine-tuning `load_path`. Upstream would
+# download each of those checkpoints (the pre-trained 2B, GR00T 2B and 14B, ...), none of which
+# inference loads. With the weights offline, such a lookup raises; when it comes from an
+# experiments module, this returns a placeholder path instead and records it. Every other
+# lookup (the checkpoints the pipeline really loads) is untouched and still fails loudly.
+import inspect  # noqa: E402
+
+from cosmos_predict2._src.imaginaire.utils import checkpoint_db  # noqa: E402
+
+_orig_get_checkpoint_path = checkpoint_db.get_checkpoint_path
+config_only_lookups = []
+
+
+def get_checkpoint_path(checkpoint_uri, *a, **kw):
+    try:
+        return _orig_get_checkpoint_path(checkpoint_uri, *a, **kw)
+    except Exception as e:
+        caller = inspect.stack()[1].filename
+        if "/cosmos_predict2/experiments/" not in caller:
+            raise
+        config_only_lookups.append({"uri": checkpoint_uri, "module": caller.split("/workspace/")[-1],
+                                    "error": type(e).__name__})
+        print(f"[profile] config-only checkpoint not downloaded: {checkpoint_uri} ({caller.split('/workspace/')[-1]})",
+              flush=True)
+        return "not-downloaded:" + checkpoint_uri
+
+
+checkpoint_db.get_checkpoint_path = get_checkpoint_path
+
 # ---------------- run ----------------
 sys.argv = ["generate_pano.py"] + gen_args
 error = None
@@ -214,6 +247,7 @@ result = {
     "versions": {m: ver(m) for m in ("torch", "flash_attn", "transformers", "transformer_engine")},
     "generate_pano_args": gen_args,
     "error": error,
+    "config_only_checkpoints_not_downloaded": config_only_lookups,
     "wall_s": round(wall, 1),
     "wall_s_note": "process wall time from the profiler's start (imports, model loads, both diffusion passes, saving)",
     "phases": phases,

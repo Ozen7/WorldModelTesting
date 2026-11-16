@@ -27,10 +27,11 @@ assert out["sdpa_max_abs_err"] < 0.05
 # Upstream's Triton LayerNorm+modulation kernel (matrix_game/inference/kernels.py).
 from matrix_game.inference.kernels import ln_modulate  # noqa: E402
 x = torch.randn(1, 1620, 3072, device=dev, dtype=torch.bfloat16)
-e = torch.randn(1, 1, 6, 3072, device=dev, dtype=torch.float32)
-mod = torch.randn(1, 6, 3072, device=dev, dtype=torch.float32)
+# The kernel takes e and the modulation in BF16 (kernels.py: _modulation_strides).
+e = torch.randn(1, 1, 6, 3072, device=dev, dtype=torch.bfloat16)
+mod = torch.randn(1, 6, 3072, device=dev, dtype=torch.bfloat16)
 z, _ = ln_modulate(x, e, mod, 1e-6, 0, 1)
-m = (mod.unsqueeze(1) + e).chunk(6, dim=2)
+m = (mod.float().unsqueeze(1) + e.float()).chunk(6, dim=2)
 zr = (F.layer_norm(x.float(), (3072,), eps=1e-6).unflatten(1, (1, 1620)) * (1 + m[1]) + m[0]).flatten(1, 2)
 out["triton_ln_modulate_max_rel_err"] = float((z.float() - zr).abs().max() / zr.abs().max())
 assert out["triton_ln_modulate_max_rel_err"] < 0.02

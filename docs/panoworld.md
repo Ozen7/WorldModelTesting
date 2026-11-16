@@ -20,7 +20,34 @@ and about 7 minutes per 5 s clip.
 - Output: `outputs/panoworld/`; head-motion run in `outputs/phone/a100/alyx-p43-0500/panoworld/`
 - Scripts: `apptainer/run_panoworld.sh`, `apptainer/panoworld/`
 
-RESULTS_PLACEHOLDER
+## Status (2026-11-15)
+
+- The image builds: 14.4 min on gpusrv09 with all scratch on `/bigtemp` (8.2 GB). The first
+  build on cougar01 (2026-11-07) failed in `%post` on a bash-only substitution under `/bin/sh`
+  and on a congested `/bigtemp`; the `.def` now URL-encodes the file name by hand.
+- `apptainer/panoworld/check_gpu.py` passes on an RTX 4000 Ada (gpusrv09, sm_89, driver
+  580.159.04): torch 2.7.0+cu128 and flash-attn 2.7.3 run on the GPU, transformer-engine,
+  natten, decord and transformers import, and every checkpoint resolves offline from
+  `$WEIGHTS_DIR/PanoWorld`.
+- **First run: H100 NVL 94 GB (serval08, SLURM job 6938469, 2026-11-15).** Upstream's
+  quick-start (lobby demo, 512×1024 ERP, 93 frames, 35 steps, `--offload_diffusion_model`)
+  completed with no changes to its flags. Raw numbers: `benchmarks/h100-nvl/panoworld_quickstart.json`.
+
+  | | Time | Notes |
+  |---|---|---|
+  | Pass 1: image → 480×640 perspective video (base 2B model) | 80 s | 1.64 s per denoising step (median), 36 steps |
+  | Pass 2: perspective video → 512×1024 panorama (PanoWorld weights) | 219 s | 5.90 s per step (median), 36 steps |
+  | Loading weights (two pipeline loads, PanoWorld EMA, SigLIP2) | ~340 s | read from `/bigtemp` (NFS); the first pipeline load alone 230 s |
+  | Total (`generate_pano.py`'s own count) | **655 s** | upstream: ~7 min per clip on an 80 GB GPU |
+
+  Peak memory: **38.2 GiB** for the whole GPU (nvidia-smi), 37.2 GiB reserved by PyTorch in
+  pass 2 (26.6/28.3 GiB in pass 1). With upstream's diffusion-model offload this is under
+  40 GB, so an A100 40 GB may fit with about 1.8 GiB to spare (not tried).
+- **Head-motion view** (same job): 301 views of 854×480 at 90° FOV, steered by the head trace's
+  yaw and pitch (position ignored: a 360° video is one viewpoint). The 5.8 s clip (93 frames at
+  16 fps) plays forward and back to cover the 10 s trace. Cutting each view out of the ERP frame
+  takes **8.1 ms** (median; p95 8.6 ms) on 4 CPU threads with OpenCV. Output:
+  `outputs/phone/h100-nvl/alyx-p43-0500/panoworld/` (`views.mp4`, `erp.mp4`, `realtime.mp4`).
 
 ## Weights
 
@@ -60,8 +87,10 @@ after the fetch.
 
 ## Rebuild and rerun
 
-Everything runs from the repo root on cougar01. Paths come from `apptainer/config.env`
-(everything under `/bigtemp/bmz5ds`). GPU commands take the shared lock.
+Everything runs from the repo root. Paths come from `apptainer/config.env` (everything under
+`/bigtemp/bmz5ds`). Steps 1-3 run on a development server (gpusrv09); steps 4-5 are one SLURM
+job, `sbatch slurm/panoworld.sbatch` from portal. Run by hand on a direct-SSH GPU server,
+`generate.sh` takes the shared lock `/bigtemp/bmz5ds/gpu.lock`; under SLURM it does not.
 
 ```bash
 # 1. Code (git-ignored), at the tested commit
@@ -76,10 +105,16 @@ FAKEROOT=1 bash apptainer/panoworld/build.sh
 bash apptainer/panoworld/fetch_weights.sh
 
 # 4. Upstream's quick-start (lobby demo), with timing and memory probes
-GEN_PLACEHOLDER
+bash apptainer/panoworld/generate.sh quickstart-<gpu>              # outputs/panoworld/<variant>/
+bash apptainer/panoworld/generate.sh offload-all-<gpu> --offload_text_encoder --offload_tokenizer   # < 80 GB GPUs
 
 # 5. Head-motion showcase (CPU only), then the real-time replay (worldmirror.sif, CPU only)
-VIEW_PLACEHOLDER
+apptainer/run_panoworld.sh python - --erp /outputs/<variant>/pano_v3_512x1024_equirect_s42.mp4 \
+    --gen-json /outputs/<variant>/pano_v3_512x1024_equirect_s42.json \
+    --motion /phone/a100/alyx-p43-0500/motion.json --out /phone/<gpu>/alyx-p43-0500/panoworld \
+    < apptainer/panoworld/head_views.py
+apptainer/run.sh worldmirror python - --stream /phone/<gpu>/alyx-p43-0500/panoworld/stream.json \
+    < docker/phone/realtime_video.py
 ```
 
 ## Differences from upstream
@@ -95,7 +130,8 @@ Upstream's repo is not edited. Everything else is in `apptainer/`:
     Triton);
   - upstream ships no `uv.lock`, so its `uv sync --locked` cannot run.
     `apptainer/panoworld/uv.lock` was resolved by uv 0.8.12 from upstream's unmodified
-    `pyproject.toml` files (LOCK_PLACEHOLDER);
+    `pyproject.toml` files (340 packages, resolved on 2026-11-15; torch 2.7.0+cu128 from NVIDIA's
+    cosmos-dependencies v1.2.0 index);
   - the repo is copied into the image and installed with `uv sync --locked --extra=cu128
     --no-dev`; upstream's `just install` needs a justfile the repo does not have, and the
     dev tools (pytest, ruff, pyrefly) are left out;
@@ -110,4 +146,14 @@ Upstream's repo is not edited. Everything else is in `apptainer/`:
   `generate_pano.py` unchanged and wraps methods (model construction, text encoding, each DiT
   forward and scheduler step, VAE encode and decode, SigLIP2, `torch.load`) with timers that
   synchronize CUDA, and samples `nvidia-smi` every 0.25 s.
+- **Config-only checkpoints are not downloaded.** Building the model config imports every
+  module in `cosmos_predict2/experiments/`, and four training experiments there
+  (`cosmos_nemo_assets.py`, `cosmos_nemo_assets_lora.py`, `groot.py` twice) look up a
+  checkpoint at import time only to fill in a fine-tuning `load_path`: the pre-trained 2B model
+  and a 14B model. Upstream would download them; inference never loads them. The first SLURM
+  run (job 6938317, 2026-11-15) failed on the first of these with the weights offline.
+  `profile_generate.py` now returns a placeholder path for a failed lookup that comes from an
+  `experiments` module and lists it in the benchmark JSON
+  (`config_only_checkpoints_not_downloaded`); every other lookup still fails loudly. Tested:
+  `make_config()` completes on a GPU node with exactly those four placeholders.
 - **Head-motion viewer.** `apptainer/panoworld/head_views.py` is new (upstream has no viewer).

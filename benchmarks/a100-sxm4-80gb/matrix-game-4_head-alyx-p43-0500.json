@@ -1,0 +1,259 @@
+{
+  "model": "Matrix-Game 4.0 (ancient-egypt)",
+  "script": "apptainer/matrix-game-4/session.py",
+  "host": "cheetah04",
+  "driver": "580.159.04",
+  "started": "2026-11-16 01:37:08",
+  "argv": [
+    "--resources",
+    "/weights/Matrix-Game-4.0",
+    "--preset",
+    "realtime",
+    "--prompt-mode",
+    "fixed",
+    "--fps",
+    "40",
+    "--motion",
+    "/phone/a100/alyx-p43-0500/motion.json",
+    "--label",
+    "NVIDIA A100-SXM4-80GB, 864x480, preset realtime",
+    "--out",
+    "/phone/a100-sxm4-80gb/alyx-p43-0500/matrix-game-4"
+  ],
+  "fps": 40,
+  "preroll_s": 4.0,
+  "motion": "/phone/a100/alyx-p43-0500/motion.json",
+  "reference_only": false,
+  "torch": "2.12.0+cu132",
+  "cuda": "13.2",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_memory_gib": 79.2,
+  "sm": "80",
+  "model_config": {
+    "scene": "ancient-egypt",
+    "scene_name": "Ancient Egypt",
+    "checkpoint": "model.safetensors",
+    "ckpt_keys": [
+      "generator_ema"
+    ],
+    "vae_backend": "taehv",
+    "steps": [
+      1000
+    ],
+    "first_steps": [
+      1000
+    ],
+    "sink_rope_mode": "fixed",
+    "sink_mode": "kv_only",
+    "sink_encoder": "taehv",
+    "sink_source": "image",
+    "sink_image": "sink.png",
+    "sink_sha256": "94e03c1a951467475f120746f71a30afd555176ea3a3d120e4d5ef6d3f8645f6",
+    "prompt": "a third-person shooter game in an ancient Egyptian desert city with a great pyramid, sandstone temples and colonnades, palm trees and sand, stylized cartoon characters firing glowing projectiles, dust and haze, realistic AAA game rendering, physically based materials, natural daylight, detailed sand and stone textures",
+    "hq_first_frame": false,
+    "prompt_mode": "fixed",
+    "prompt_interval_chunks": 1,
+    "t5_runtime": "graph",
+    "dit_parallel": "single",
+    "dit_runtime": "ring-fused",
+    "attention_backend": "sdpa",
+    "vae_graph": true,
+    "early_publish": true,
+    "profile_chunks": true,
+    "reference_pipeline": "stream",
+    "experimental_runtime": true
+  },
+  "vram_after_init_gib": 12.593790054321289,
+  "peak_vram_load_torch_allocated_gib": 20.143839836120605,
+  "game_renderer": "NVIDIA A100-SXM4-80GB/PCIe/SSE2",
+  "game_hello": {
+    "audio_schema": 1,
+    "camera_max_degrees_per_second": 90.0,
+    "capture_mode": "color",
+    "chunk": 4,
+    "continuous_pacing": true,
+    "fade_small_edges": false,
+    "first_chunk": 1,
+    "fps": 40,
+    "frame_packets": true,
+    "height": 720,
+    "mouse_input_schema": 2,
+    "prompt_verified": true,
+    "renderer": "NVIDIA A100-SXM4-80GB/PCIe/SSE2",
+    "road_surface_splits": 3,
+    "scene": "ancient-egypt",
+    "schema": 1,
+    "trees": 608,
+    "type": "hello",
+    "width": 1280
+  },
+  "timeline": {
+    "model_load_s": 95.06246227098745,
+    "stream_init_s": 2.8386347019986715,
+    "game_start_s": 8.47078268500627
+  },
+  "frames": 425,
+  "chunks": 107,
+  "warmup_chunks": 25,
+  "resolution": "864x480 (WxH)",
+  "controller_packets": 1671,
+  "model_fps_upstream_definition": 34.28743416012446,
+  "model_fps_steady": 34.830255273696544,
+  "block_processing_ms_steady": {
+    "n": 82,
+    "mean": 114.84268399895305,
+    "median": 114.32805251388345,
+    "p95": 120.91830000281334,
+    "min": 108.26328801340424,
+    "max": 125.26929899468087
+  },
+  "block_rgb_ready_ms_steady": {
+    "n": 82,
+    "mean": 70.62214589961691,
+    "median": 69.86794299155008,
+    "p95": 76.46243501221761,
+    "min": 64.47146402206272,
+    "max": 79.63846001075581
+  },
+  "block_wait_for_game_ms_steady": {
+    "n": 82,
+    "mean": 14.91454159933222,
+    "median": 16.805998486233875,
+    "p95": 30.300375015940517,
+    "min": 0.02408999716863036,
+    "max": 39.40915601560846
+  },
+  "block_processing_ms_first_chunks": [
+    135.2,
+    118.8,
+    119.7,
+    121.8,
+    117.0,
+    138.5,
+    125.0,
+    120.3,
+    118.2,
+    121.5,
+    133.0,
+    131.4,
+    133.5,
+    121.7,
+    126.2,
+    116.9,
+    123.0,
+    125.6,
+    126.7,
+    123.1,
+    124.8,
+    115.1,
+    116.3,
+    113.7,
+    119.0
+  ],
+  "cuda_stage_ms_steady": {
+    "background_prepare_tensor_ms": {
+      "n": 82,
+      "mean": 8.781702781206837,
+      "median": 8.277433502371423,
+      "p95": 15.207176998956129,
+      "min": 5.152507976163179,
+      "max": 27.820068993605673
+    },
+    "background_resize_crop_ms": {
+      "n": 82,
+      "mean": 46.620331413933165,
+      "median": 47.09273751359433,
+      "p95": 58.101433009142056,
+      "min": 32.273986958898604,
+      "max": 74.10282801720314
+    },
+    "background_rgba_to_rgb_ms": {
+      "n": 82,
+      "mean": 8.239812283668803,
+      "median": 7.954163011163473,
+      "p95": 12.417466030456126,
+      "min": 5.018118972657248,
+      "max": 14.920339017407969
+    },
+    "clean_kv": {
+      "n": 82,
+      "mean": 44.10052536755073,
+      "median": 44.17281723022461,
+      "p95": 44.82112121582031,
+      "min": 42.554527282714844,
+      "max": 46.78031921386719
+    },
+    "decode": {
+      "n": 82,
+      "mean": 3.050769558766993,
+      "median": 3.0264480113983154,
+      "p95": 3.0500481128692627,
+      "min": 2.9817280769348145,
+      "max": 4.156735897064209
+    },
+    "denoise": {
+      "n": 82,
+      "mean": 45.58051411698504,
+      "median": 45.44635200500488,
+      "p95": 46.757598876953125,
+      "min": 44.4903678894043,
+      "max": 47.64076614379883
+    },
+    "encode": {
+      "n": 82,
+      "mean": 5.887313144962962,
+      "median": 5.703167915344238,
+      "p95": 7.150591850280762,
+      "min": 5.033984184265137,
+      "max": 9.562111854553223
+    },
+    "pack_copy": {
+      "n": 82,
+      "mean": 0.4047000971509189,
+      "median": 0.40454399585723877,
+      "p95": 0.40908798575401306,
+      "min": 0.3989439904689789,
+      "max": 0.415008008480072
+    }
+  },
+  "peak_vram_torch_allocated_gib": 12.726585388183594,
+  "peak_vram_torch_reserved_gib": 13.25,
+  "online_fps": 30.3853141914068,
+  "game_fps_captured": 30.431516689924656,
+  "capture_to_rgb_ms_steady": {
+    "n": 328,
+    "mean": 141.95710459969678,
+    "median": 143.6262864881428,
+    "p95": 183.8060559821315,
+    "min": 90.4861279996112,
+    "max": 194.52976598404348
+  },
+  "simulation_vs_wall": 0.7570268213851263,
+  "nvidia_smi": {
+    "peak_memory_used_mib": 21027.0,
+    "median_util_pct": 0.0,
+    "median_power_w": 72.9,
+    "max_power_w": 380.8,
+    "median_sm_clock_mhz": 1275.0,
+    "samples": 360,
+    "note": "whole GPU (model and the game's OpenGL context); the GPU lock was held"
+  },
+  "display_queue_max": 2,
+  "display_drops_estimated": 0,
+  "camera_vs_head": {
+    "yaw_rms_deg": 9.329933725982784,
+    "yaw_max_deg": 39.58286783187029,
+    "pitch_rms_deg": 0.18803687716207307,
+    "pitch_max_deg": 2.5684302986847634,
+    "note": "camera pose the game reports at capture vs the head pose at that moment"
+  },
+  "head_to_display_ms": {
+    "n": 302,
+    "mean": 176.03564795992486,
+    "median": 176.1595055286307,
+    "p95": 187.7107629843522,
+    "min": 141.82967497617938,
+    "max": 194.52976598404348
+  },
+  "finished": "2026-11-16 01:39:10"
+}

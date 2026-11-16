@@ -18,7 +18,9 @@ service=${1:?usage: apptainer/run_hyworld.sh <hyworld-pano|download> [command…
 shift
 HYWORLD_HF_CACHE=${HYWORLD_HF_CACHE:-$WEIGHTS_DIR/hyworld-hf-cache}
 HYWORLD_HOME=${HYWORLD_HOME:-$DATA_DIR/scratch/hyworld-home}
-mkdir -p "$HYWORLD_HF_CACHE" "$HYWORLD_HOME" "$repo/outputs/hyworld" "$repo/outputs/phone" "$TMP_DIR"
+# The cache is bound inside the bound home; its mount point must exist there, because a
+# read-only image without overlay support (gpusrv09, SLURM nodes) cannot create it.
+mkdir -p "$HYWORLD_HF_CACHE" "$HYWORLD_HOME/.cache/huggingface" "$repo/outputs/hyworld" "$repo/outputs/phone" "$TMP_DIR"
 chmod 700 "$HYWORLD_HF_CACHE"
 
 offline=1

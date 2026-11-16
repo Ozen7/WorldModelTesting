@@ -71,7 +71,59 @@ $L bench --steps 120 --out /outputs/bench < $S      # benchmark JSON (TAEHV)
 $L bench --steps 120 --no-taehv --out /outputs/bench < $S   # full Wan VAE decoder
 ```
 
-RESULTS_PLACEHOLDER
+## Results: A100-SXM4-80GB (SLURM job 6938315, cheetah04, 2026-11-16)
+
+Bundled `alcove` scene, 832×480, upstream's settings (`cond_inference_multi.yaml`, two
+denoising steps [1000, 800], local attention 6, MemRoPE, bf16, 85° render FOV). Each chunk is 4
+frames. Benchmarks: 120 chunks after a 6-chunk warm-up session along a scripted camera path.
+Raw numbers in `benchmarks/a100-sxm4-80gb/moverse_*.json`.
+
+| | TAEHV decoder (`--taehv`, upstream's web default) | Full Wan VAE decoder |
+|---|---|---|
+| Sustained frame rate | **6.96 fps** | 5.80 fps |
+| One chunk of 4 frames, median (p95) | 573 ms (591 ms) | 692 ms (695 ms) |
+| ... scaffold render / VAE encode / DiT / VAE decode | 1.6 / 81.6 / 449 / 34.9 ms | 1.6 / 81.7 / 450 / 155 ms |
+| Peak GPU memory (whole GPU) | 14.3 GB (14.9 GB during warm-up) | 17.8 GB |
+| One-time startup | model load 78 s + prompt encoding 8.5 s | 77 s + 8.7 s |
+
+The DiT is ~78% of each chunk; rendering the Gaussian scaffold takes 1.6 ms. For comparison,
+the MoVerse paper reports 8 fps on an RTX 4090 (not run here). The peak of 14–18 GB fits a
+40 GB A100 easily (not tried).
+
+Pose check (`poses`): with the 454 px focal length at 832 px width, turning right by 10° moves
+the scaffold render 79.8 px left and turning left 10° moves it right, as the convention in
+`headless.py` says.
+
+### Head motion (same job)
+
+`headless.py head` replays the Who Is Alyx trace on the real clock: each chunk uses the head
+poses (yaw, pitch and position) up to the moment it starts, as the server's control
+accumulator would. 77 frames in 20 chunks over the 10 s trace, 7.2 fps while streaming
+(`benchmarks/a100-sxm4-80gb/moverse_head-alyx-p43-0500.json`, video
+`outputs/phone/a100-sxm4-80gb/alyx-p43-0500/moverse/realtime.mp4`):
+
+| | Measured |
+|---|---|
+| Displayed frame behind the head, median (p95, max) | **0.96 s** (1.03 s, 1.43 s) |
+| First frame ready | 0.31 s after the trace starts |
+| Chunk latency, median (p95) | 573 ms (581 ms) |
+
+The view follows the head's turns, tilt and position, because the scaffold camera is set
+directly from the pose. Where the head turns beyond the alcove (about −90° yaw near the end),
+the frames turn into a blurrier white wall. The lag is a chunk's input window plus its 0.57 s
+generation time.
+
+The job log shows three `OSError: [Errno 116] Stale file handle` messages at the start of the
+smoke session. They came from PyTorch Inductor's background compile workers (paths inside the
+image and in the job's `/tmp` on `/bigtemp`) and were not fatal: every step finished. Probably a
+transient NFS issue on cheetah04; not seen in the other jobs.
+
+### Rerun
+
+```bash
+sbatch slurm/moverse.sbatch                            # from portal; any A100 (gsplat is built for sm_80)
+sbatch --constraint=a100_80gb slurm/moverse.sbatch     # the GPU these numbers come from
+```
 
 ## Differences from upstream
 

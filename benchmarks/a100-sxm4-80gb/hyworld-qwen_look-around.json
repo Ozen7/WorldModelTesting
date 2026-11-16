@@ -1,0 +1,35 @@
+{
+  "panorama": "/phone/a100-sxm4-80gb/alyx-p43-0500/hyworld-qwen/panorama.png",
+  "panorama_size": [
+    1920,
+    960
+  ],
+  "view_size": [
+    640,
+    480
+  ],
+  "hfov_deg": 90.0,
+  "vfov_deg": 73.7,
+  "dof": 3,
+  "motion": "/phone/a100/alyx-p43-0500/motion.json",
+  "frames": 301,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "render_gpu_ms": {
+    "median": 0.761,
+    "p95": 0.783,
+    "max": 1.209
+  },
+  "render_gpu_incl_readback_ms": {
+    "median": 1.002,
+    "p95": 1.026,
+    "max": 117.99
+  },
+  "render_cpu_opencv_ms": {
+    "median": 15.803,
+    "p95": 16.609,
+    "max": 34.93
+  },
+  "cpu_threads": 16,
+  "gpu_vs_cpu_mean_abs_diff_u8": 0.04,
+  "peak_vram_gib": 0.05
+}

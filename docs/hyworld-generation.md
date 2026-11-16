@@ -189,7 +189,7 @@ and only `HY-Pano-2.0/pytorch_lora_weights.safetensors` (0.85 GB) from
 `tencent/HY-World-2.0` @ `d78a16c91c7a`, not the 169 GB HunyuanImage-3 model.
 
 ```bash
-FAKEROOT=1 bash apptainer/build_hyworld.sh hyworld-pano      # TODO-A100 build time
+FAKEROOT=1 bash apptainer/build_hyworld.sh hyworld-pano      # built 2026-11-08 on cougar01 (build time not recorded)
 bash apptainer/run_hyworld.sh download pano                  # 58.6 GB
 mkdir -p outputs/hyworld/messy_room
 cp HY-World-2.0/examples/worldrecon/realistic/Messy_Room/frame_0000.png outputs/hyworld/messy_room/input.png
@@ -205,19 +205,57 @@ about 54 GiB before activations. `pano_qwen.py` keeps upstream's prompts, defaul
 (40 steps, 960 × 1952, true CFG 7.5, so two transformer passes per step) and edge blending,
 and only changes where the weights live:
 
-TODO-A100 table of modes (none / model / group), with measured result
+| `--offload` | Where the weights live | Tested |
+|---|---|---|
+| `none` | everything on the GPU, as upstream | **A100-SXM4-80GB (SLURM job 6938316): fits, peak 62 GiB** |
+| `group` | transformer blocks streamed from CPU memory one group at a time (diffusers group offloading) | not run yet; the default for GPUs under 80 GB in `slurm/hyworld-pano.sbatch` |
+| `model` | each whole model moved to the GPU only while it runs | not run; the 38 GiB transformer alone leaves little room on 40 GB |
+| `sequential` | diffusers' per-layer CPU offload | not run (slowest) |
 
-### Results (Messy_Room frame, 2026-11-07)
+The SLURM job could run on either A100 type and got an 80 GB card, so it used `none`. The
+40 GB question (does `group` fit, and how much slower is it) is still open.
 
-TODO-A100 numbers
+### Results (Messy_Room frame, A100-SXM4-80GB, SLURM job 6938316, 2026-11-16)
+
+Input: `Messy_Room/frame_0000.png`; upstream's defaults (40 steps, true CFG 7.5, seed 42);
+`--offload none`. Output: a 1920×960 equirectangular panorama with the photo at its centre.
+Raw numbers: `benchmarks/a100-sxm4-80gb/hyworld-qwen_panorama.json`.
+
+| | Time |
+|---|---|
+| Denoising, 40 steps (two 20.9B-transformer passes each, for true CFG) | **129 s** (3.23 s per step) |
+| Generation in total (prompt encoding, latents, denoising, VAE decode) | **147 s** |
+| Weights onto the GPU (`.to("cuda")`, 54.6 GiB) | 705 s |
+| Loading the pipeline on the CPU, LoRA | 45 s, 13 s |
+
+Peak GPU memory: **62.0 GiB** allocated, 63.8 GiB for the whole GPU (54.6 GiB of weights
+plus activations), so it does not fit a 40 GB GPU without offloading. The 705 s placement is
+really reading the weights: the pipeline maps the safetensors files lazily, so they are read
+from `/bigtemp` (NFS) only when they move to the GPU. That is a one-time startup cost; a
+server that keeps the model loaded pays only the 147 s per panorama.
 
 ### Head-motion view (3DoF)
 
-TODO-A100
+`pano_look_around.py` cuts a 640×480 view with a 90° horizontal FOV out of the panorama at
+the head's yaw and pitch for each of the trace's 301 samples (position cannot apply: a
+panorama has no depth). Raw numbers: `benchmarks/a100-sxm4-80gb/hyworld-qwen_look-around.json`;
+video: `outputs/phone/a100-sxm4-80gb/alyx-p43-0500/hyworld-qwen/realtime.mp4`.
+
+| Per view | Median (p95) |
+|---|---|
+| GPU (`torch` `grid_sample`, what a headset renderer would do) | **0.76 ms** (0.78 ms); 1.0 ms with readback to the CPU |
+| CPU (OpenCV `remap`, maps rebuilt per view, 16 threads) | 15.8 ms (16.6 ms) |
+
+The two paths agree to 0.04 grey levels on average. The views follow the head: looking down
+and slightly left at the start shows the guitars and coffee table of the input photo; at
+−94° yaw the view faces the door that the model added to the left of the room.
 
 ### What was not verified
 
-TODO-A100
+- The 40 GB A100 with `--offload group` (or any offload mode): not run; the only run had an
+  80 GB card.
+- Image quality beyond looking at it: no metrics, one input photo, one seed.
+- World generation (planning, WorldStereo, 3DGS training): not run, by the user's choice.
 
 ## Changes from upstream
 
