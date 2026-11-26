@@ -1,0 +1,64 @@
+{
+ "label": "moverse RTX-5080 (NVIDIA GeForce RTX 5080) job 6942753",
+ "frames": 49,
+ "pairs": 48,
+ "native_resolution": [
+  [
+   832,
+   480
+  ]
+ ],
+ "eval_resolution": [
+  887,
+  512
+ ],
+ "frame_rate_hz": 4.242681374628757,
+ "duration_s": 10.0,
+ "warp_error": {
+  "mean": 0.03344217393456562,
+  "median": 0.028195632373489703,
+  "p95": 0.08661959876956683,
+  "n": 48
+ },
+ "occluded_fraction": {
+  "mean": 0.19527780813552909,
+  "median": 0.0276817474514246,
+  "p95": 0.9447095453739166,
+  "n": 48
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.05846250201041888,
+  "median": 0.03616914339363575,
+  "p95": 0.20572163462638848,
+  "n": 48
+ },
+ "masked_fraction": {
+  "mean": 0.2337946040609733,
+  "median": 0.06644808695039461,
+  "p95": 0.9583845652480271,
+  "n": 48
+ },
+ "warp_error_unmasked": {
+  "mean": 0.03519995556969078,
+  "median": 0.02819821560227673,
+  "p95": 0.09897203259489765,
+  "n": 48
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/RTX-5080/moverse-6942753/moverse/lossless.mkv",
+  "poses": "/phone/runs/RTX-5080/moverse-6942753/moverse/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 9.9
+}

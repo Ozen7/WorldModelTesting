@@ -6,7 +6,11 @@ middle one) and turns by the yaw and pitch in motion.json (from headset_to_actio
 rendering one Gaussian-splat frame per motion sample. Frames are rendered one at a time,
 as a viewer would, so the per-frame time is the latency to show a new head pose.
 
-Writes to --out: look_around.mp4, look_around_depth.mp4, timing.json
+Writes to --out: look_around.mp4, look_around_depth.mp4, timing.json, and for the stability
+metric (stability/warp_error.py) every frame losslessly in lossless.mkv (FFV1, RGB) with
+lossless.json (each frame's trace time, ready time and head pose), written after the timed loop.
+Precision is upstream's default (WorldMirrorPipeline enable_bf16=False) unless --bf16 is given;
+runs before 2026-11-16 used bf16.
 
 Run from docker/:
   docker compose run --rm -T worldmirror python - --motion /phone/<name>/motion.json \
@@ -33,6 +37,7 @@ p.add_argument("--views", type=int, default=16)
 p.add_argument("--target-size", type=int, default=518)
 p.add_argument("--camera", type=int, default=-1, help="input camera to stand at (default: the middle one)")
 p.add_argument("--weights", default="/weights/HY-World-2.0")
+p.add_argument("--bf16", action="store_true", help="enable_bf16=True (not upstream's default)")
 args = p.parse_args()
 torch.set_grad_enabled(False)
 out = Path(args.out)
@@ -48,7 +53,7 @@ frames = sorted(glob(f"{args.scene}/*.png") + glob(f"{args.scene}/*.jpg"))
 img_paths = [frames[i] for i in np.linspace(0, len(frames) - 1, args.views).round().astype(int)]
 
 t0 = sync()
-pipe = WorldMirrorPipeline.from_pretrained(args.weights, enable_bf16=True)
+pipe = WorldMirrorPipeline.from_pretrained(args.weights, enable_bf16=args.bf16)
 load_s = sync() - t0
 predictions, imgs, infer_s = pipe._run_inference(
     img_paths, compute_adaptive_target_size(img_paths, args.target_size), None, None)
@@ -136,12 +141,29 @@ depth_u8 = [(plt.cm.turbo(np.clip(v, 0, 1))[..., :3] * 255).astype(np.uint8) * (
 write(rgb_frames, out / "look_around.mp4")
 write(depth_u8, out / "look_around_depth.mp4")
 
+# Lossless copy of the RGB frames for the stability metric (FFV1 decodes to the exact pixels).
+proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                         "-s", f"{W}x{H}", "-r", str(motion["fps"]), "-i", "-", "-c:v", "ffv1", "-level", "3",
+                         "-g", "1", "-pix_fmt", "bgr0", str(out / "lossless.mkv")], stdin=subprocess.PIPE)
+for f in rgb_frames:
+    proc.stdin.write(np.ascontiguousarray(f).tobytes())
+proc.stdin.close()
+assert proc.wait() == 0, "ffmpeg failed"
+json.dump({"video": "lossless.mkv", "size": [int(W), int(H)], "native_size": [int(W), int(H)], "fps": motion["fps"],
+           "notes": "Gaussian scene rendered at each trace pose (rotation about input camera "
+                    f"{cam}; head position not applied); t = trace time, ready_s = t + render time",
+           "frames": [{"t": round(t, 4), "ready_s": round(t + m / 1000, 4),
+                       "pose": {"yaw_deg": round(y, 3), "pitch_deg": round(pi, 3)}}
+                      for t, m, y, pi in zip(motion["t"], ms, yaws, pitches)]},
+          open(out / "lossless.json", "w"), indent=1)
+
 ms = np.array(ms)
 timing = {"scene": args.scene, "views": S, "resolution": [int(W), int(H)], "camera_index": cam,
           "gaussians": int(splats["means"][0].shape[0]), "motion": args.motion, "frames": len(ms),
           "load_s": round(load_s, 2), "inference_s": round(infer_s, 3),
           "render_ms_median": round(float(np.median(ms)), 2), "render_ms_p95": round(float(np.percentile(ms, 95)), 2),
           "render_ms_max": round(float(ms.max()), 2), "render_fps_median": round(float(1000 / np.median(ms)), 1),
-          "gpu": torch.cuda.get_device_name(0), "peak_vram_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2)}
+          "gpu": torch.cuda.get_device_name(0), "peak_vram_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+          "enable_bf16": args.bf16}
 json.dump(timing, open(out / "timing.json", "w"), indent=2)
 print(json.dumps(timing, indent=2))

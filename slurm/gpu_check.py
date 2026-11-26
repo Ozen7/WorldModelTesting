@@ -31,6 +31,19 @@ grid = torch.rand(1, 32, 32, 2, device="cuda") * 2 - 1
 assert F.grid_sample(img, grid, align_corners=False).isfinite().all()
 print("[ok] matmul, SDPA, grid_sample")
 
+# flash-attn ships prebuilt kernels for fixed architectures; models use it whenever it is installed.
+try:
+    import flash_attn
+    from flash_attn import flash_attn_func
+except ImportError:
+    pass
+else:
+    qf = torch.randn(1, 256, 8, 64, device="cuda", dtype=torch.bfloat16)
+    out = flash_attn_func(qf, qf, qf, causal=True)
+    torch.cuda.synchronize()
+    assert out.isfinite().all()
+    print(f"[ok] flash-attn {flash_attn.__version__} on {arch}")
+
 if "--gsplat" in sys.argv:
     import gsplat
     from gsplat import rasterization

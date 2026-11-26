@@ -11,6 +11,11 @@ Run from docker/ (the script arrives on stdin, so it needs no image rebuild):
     Get-Content matrix-game-2/benchmark.py | docker compose run --rm -T matrix-game-2 python -
 Options go after the "-", e.g. `python - --steps 19 --max-frames 60`.
 Results: outputs/matrix-game-2/benchmarks/<gpu>_<time>.json
+With --lossless, the final clean video (upstream's <image>.mp4 frames, no key/mouse icons) is also
+written losslessly to <out>/lossless.mkv (FFV1, RGB: the exact pixels) with lossless.json (per
+frame: the head time it shows and the head pose it was steered toward, from --actions) for
+stability/warp_error.py. Upstream hands those frames to its writer after the timed steps, so
+nothing timed changes.
 """
 import argparse
 import builtins
@@ -40,6 +45,7 @@ p.add_argument("--offload-encoders", action="store_true",
 p.add_argument("--actions", help="actions.json (e.g. from phone/headset_to_actions.py) instead of the fixed "
                                  "script: per step, a mouse [pitch, yaw] or one [pitch, yaw] per frame, and "
                                  "a keyboard [W, S, A, D] or one per frame (values may be fractional)")
+p.add_argument("--lossless", action="store_true", help="also write lossless.mkv + lossless.json (see above)")
 args = p.parse_args()
 
 # Camera key, movement key per step: walk, turn while walking, strafe, look up/down.
@@ -132,8 +138,13 @@ def per_frame_cond_current(conditional_dict, current_start_frame, num_frame_per_
 real_process_video = ci.process_video
 
 
+final_video = {}
+
+
 def timed_process_video(*a, **k):
     t = time.perf_counter()
+    if k.get("process_icon") is False and not str(a[1]).endswith("_current.mp4"):
+        final_video["frames"] = a[0]   # upstream's clean full video (a fresh uint8 copy it made for this call)
     real_process_video(*a, **k)
     if steps and "done" in steps[-1] and len(steps) <= args.steps and not t_mark.get("final"):
         steps[-1]["write_s"] += time.perf_counter() - t
@@ -219,6 +230,40 @@ for s in steps:
 print(f"steady state (step {steady[0]['step']}+): {summary['steady_latency_s_median']:.3f} s per step, "
       f"{summary['steady_fps_median']:.1f} frames/s, DiT {summary['steady_dit_s_median']:.3f} s "
       f"({summary['steady_ms_per_dit_call_median']:.0f} ms per pass), VAE {summary['steady_vae_s_median']:.3f} s")
+
+if args.lossless and "frames" in final_video:
+    import numpy as np
+    v = np.ascontiguousarray(final_video["frames"])
+    n, h, w, _ = v.shape
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
+                            "-r", "12", "-i", "-", "-c:v", "ffv1", "-level", "3", "-g", "1", "-pix_fmt", "bgr0",
+                            os.path.join(args.out, "lossless.mkv")], stdin=subprocess.PIPE)
+    enc.stdin.write(v.tobytes())
+    enc.stdin.close()
+    assert enc.wait() == 0, "ffmpeg failed"
+    head_t, head_deg, cam_deg = [], [], []
+    if args.actions:
+        with open(args.actions) as f:
+            for st in json.load(f)["steps"][:len(steps)]:
+                head_t += st.get("head_time_s", [])
+                head_deg += st.get("head_deg", [])
+                cam_deg += st.get("predicted_camera_deg", [])
+    if len(head_t) != n:
+        print(f"warning: {n} frames, {len(head_t)} head times in the actions file; poses left out", file=sys.stderr)
+        head_t = head_deg = cam_deg = []
+    frames_meta = []
+    for i in range(n):
+        m = {"t": round(head_t[i], 4) if head_t else round(i / 12, 4)}
+        if head_deg:
+            m["pose"] = {"head_pitch_deg": head_deg[i][0], "head_yaw_deg": head_deg[i][1],
+                         "predicted_camera_pitch_deg": cam_deg[i][0], "predicted_camera_yaw_deg": cam_deg[i][1]}
+        frames_meta.append(m)
+    with open(os.path.join(args.out, "lossless.json"), "w") as f:
+        json.dump({"video": "lossless.mkv", "size": [w, h], "native_size": [w, h], "fps": 12,
+                   "notes": "generated frames in order (12 fps); t = head time the frame shows; the model has no "
+                            "explicit camera, so pose is the head pose it was steered toward (and the camera "
+                            "angle the calibrated mapping predicts)", "frames": frames_meta}, f, indent=1)
+    summary["lossless"] = {"video": "lossless.mkv", "frames": n, "size": [w, h]}
 
 slug = re.sub(r"[^a-z0-9]+", "-", gpu.lower()).strip("-")
 path = os.path.join(args.out, f"{slug}_{time.strftime('%Y%m%d-%H%M%S')}.json")

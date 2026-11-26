@@ -1,0 +1,64 @@
+{
+ "label": "worldmirror A100-40GB (NVIDIA A100-PCIE-40GB) job 6942742",
+ "frames": 301,
+ "pairs": 300,
+ "native_resolution": [
+  [
+   518,
+   350
+  ]
+ ],
+ "eval_resolution": [
+  758,
+  512
+ ],
+ "frame_rate_hz": 30.030030030029533,
+ "duration_s": 10.0,
+ "warp_error": {
+  "mean": 0.002569007326352963,
+  "median": 0.0025392869276125957,
+  "p95": 0.003986525100521773,
+  "n": 300
+ },
+ "occluded_fraction": {
+  "mean": 0.023344920751648412,
+  "median": 0.0,
+  "p95": 0.20006583556532861,
+  "n": 300
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.024580671722069382,
+  "median": 0.009180718567222357,
+  "p95": 0.10583889819681645,
+  "n": 300
+ },
+ "masked_fraction": {
+  "mean": 0.04174780638467458,
+  "median": 0.009216791721635864,
+  "p95": 0.22667265315798157,
+  "n": 300
+ },
+ "warp_error_unmasked": {
+  "mean": 0.0025206691159246324,
+  "median": 0.0025245462791505875,
+  "p95": 0.003833940200477783,
+  "n": 300
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/A100-40GB/worldmirror-6942742/worldmirror/lossless.mkv",
+  "poses": "/phone/runs/A100-40GB/worldmirror-6942742/worldmirror/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA A100-PCIE-40GB",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 21.8
+}

@@ -1,5 +1,6 @@
 # HY-World 2.0 panorama generation (HY-Pano 2.0), following hyworld2/panogen/README.md:
-# its own environment (Python 3.10, PyTorch 2.7.1 + CUDA 11.8 wheels), separate from the
+# its own environment (Python 3.10, PyTorch 2.7.1; CUDA 12.8 wheels since 2026-11-16 for the
+# RTX 5080, where upstream uses 11.8), separate from the
 # worldgen image because the pins conflict (transformers 4.57 vs 5.2, numpy 2.2 vs 1.26).
 # Build context is HY-World-2.0. Weights (58-169 GB) are downloaded into the mounted
 # Hugging Face cache on first use. See docs/hyworld-generation.md.
@@ -19,7 +20,7 @@ ENV UV_NO_CACHE=1 \
 RUN uv venv --python 3.10 /opt/venv
 
 RUN uv pip install torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 \
-        --index-url https://download.pytorch.org/whl/cu118
+        --index-url https://download.pytorch.org/whl/cu128
 
 COPY hyworld2/panogen/requirements.txt /tmp/requirements.txt
 COPY --from=docker hyworld-pano/requirements.lock.txt /tmp/constraints.txt

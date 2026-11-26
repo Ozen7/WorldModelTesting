@@ -16,7 +16,11 @@ the WebSocket: look_x/look_y mouse pixels, forward/right). Two sources:
 Writes to --out: generated.mp4 (model output, generation order), lowpoly.mp4 (the 864x480
 model input), frames.json (per frame: game time, capture/ready times, camera pose, target),
 session.json (settings, startup, throughput, latency, VRAM), and with --motion also
-stream.json + stream.mp4 for docker/phone/realtime_video.py.
+stream.json + stream.mp4 for docker/phone/realtime_video.py. With --lossless (head runs), the
+generated frames shown during the trace also go into lossless.mkv (FFV1, RGB: the exact pixels)
+with lossless.json (per frame: head time, display time, camera pose the game reported) for
+stability/warp_error.py; the H.264 writer thread copies the frames during the session (off the
+producer's path) and they are encoded after it.
 
     flock /bigtemp/bmz5ds/gpu.lock apptainer/run_matrix_game_4.sh python /scripts/session.py \
         --resources /weights/Matrix-Game-4.0 --preset realtime --prompt-mode fixed \
@@ -56,6 +60,7 @@ p.add_argument("--game-seed", type=int, default=1729)
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--warmup-chunks", type=int, default=25, help="chunks left out of the steady-state numbers")
 p.add_argument("--label", default="", help="one line of conditions for stream.json")
+p.add_argument("--lossless", action="store_true", help="also keep the generated frames for lossless.mkv")
 p.add_argument("--out", type=Path, required=True)
 args = p.parse_args()
 args.early_publish, args.profile_chunks, args.reference_pipeline = True, True, "stream"
@@ -93,10 +98,13 @@ def stats(values):
 
 
 class Writer(threading.Thread):
-    """H.264 writer fed from a queue, so encoding never blocks the producer."""
-    def __init__(self, path, w, h, fps, crf=16):
+    """H.264 writer fed from a queue, so encoding never blocks the producer. With keep=True it also
+    copies every frame into self.kept (on this thread, so the producer's pinned buffers are released
+    as before)."""
+    def __init__(self, path, w, h, fps, crf=16, keep=False):
         super().__init__(daemon=True)
         self.q = queue.Queue()
+        self.kept = [] if keep else None
         self.proc = subprocess.Popen(
             ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
              "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "fast", "-crf", str(crf),
@@ -112,6 +120,8 @@ class Writer(threading.Thread):
             for f in item:
                 self.proc.stdin.write(np.ascontiguousarray(f).tobytes())
                 self.count += 1
+                if self.kept is not None:
+                    self.kept.append(np.array(f))
 
     def close(self):
         self.q.put(None)
@@ -288,7 +298,7 @@ controller.start()
 duration = target.end if target.end is not None else args.seconds
 
 out_w, out_h = (1280, 720) if args.reference_only else (864, 480)
-w_gen = None if args.reference_only else Writer(args.out / "generated.mp4", 864, 480, args.fps)
+w_gen = None if args.reference_only else Writer(args.out / "generated.mp4", 864, 480, args.fps, keep=args.lossless)
 w_low = Writer(args.out / "lowpoly.mp4", out_w, out_h, args.fps, crf=10 if args.reference_only else 16)
 
 frames, chunks = [], []
@@ -452,5 +462,25 @@ if args.motion and not args.reference_only:
               notes=(f"model in the loop: game frame at head time t -> model -> paced display; "
                      f"camera yaw error {report['camera_vs_head']['yaw_rms_deg']:.1f} deg RMS (game turn cap 90 deg/s)"))
     (args.out / "stream.json").write_text(json.dumps(st, indent=1))
+    if args.lossless:
+        kept = w_gen.kept
+        if len(kept) != len(frames):
+            print(f"warning: {len(kept)} generated frames kept, {len(frames)} frame records", file=sys.stderr)
+        enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "864x480",
+                                "-r", str(fps), "-i", "-", "-c:v", "ffv1", "-level", "3", "-g", "1", "-pix_fmt", "bgr0",
+                                str(args.out / "lossless.mkv")], stdin=subprocess.PIPE)
+        for img in kept[k0:len(frames)]:
+            enc.stdin.write(np.ascontiguousarray(img).tobytes())
+        enc.stdin.close()
+        assert enc.wait() == 0, "ffmpeg failed"
+        (args.out / "lossless.json").write_text(json.dumps(dict(
+            video="lossless.mkv", size=[864, 480], native_size=[864, 480], fps=fps,
+            notes="generated frames shown during the trace, in display order; t = head time of the game frame "
+                  "(capture), ready_s = display time; pose = camera the game reported at capture",
+            frames=[dict(t=f["capture_s"], ready_s=f["shown_s"], frame=f["frame"],
+                         pose=dict(yaw_deg=round(f["yaw"], 3), pitch_deg=round(f["pitch"], 3),
+                                   target_yaw_deg=round(f["target_yaw"], 3), target_pitch_deg=round(f["target_pitch"], 3)))
+                    for f in sel]), indent=1))
+        del kept
 print(json.dumps({k: v for k, v in report.items() if k not in ("game_hello", "model_config",
                   "block_processing_ms_first_chunks")}, indent=1))

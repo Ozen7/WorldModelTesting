@@ -20,7 +20,9 @@ Modes (paths are inside the container; run with apptainer/run_moverse.sh):
           <out>/<gpu>_<variant>.json (load time, per-chunk latency, fps, peak VRAM)
   head    live replay of a head trace (motion.json from docker/phone/headset_to_actions.py) on the
           real clock: each chunk uses the head poses up to the moment it starts, as the server's
-          ControlAccumulator would -> <out>/gen.mp4, render.mp4, stream.json, timing.json
+          ControlAccumulator would -> <out>/gen.mp4, render.mp4, stream.json, timing.json, and
+          lossless.mkv + lossless.json (every displayed frame losslessly, with time and pose, for
+          stability/warp_error.py; written after the replay)
 
     apptainer/run_moverse.sh python - head --motion /phone/a100/alyx-p43-0500/motion.json \
         --out /phone/a100/alyx-p43-0500/moverse < apptainer/moverse/headless.py
@@ -188,6 +190,18 @@ def write_mp4(path, frames, fps=16):
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
                             "-r", str(fps), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17",
                             "-movflags", "+faststart", path], stdin=subprocess.PIPE)
+    for f in frames:
+        enc.stdin.write(np.ascontiguousarray(f).tobytes())
+    enc.stdin.close()
+    assert enc.wait() == 0, "ffmpeg failed"
+
+
+def write_ffv1(path, frames, fps=16):
+    """Lossless copy (FFV1, RGB: decodes to the exact pixels) for stability/warp_error.py."""
+    h, w = frames[0].shape[:2]
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
+                            "-r", str(fps), "-i", "-", "-c:v", "ffv1", "-level", "3", "-g", "1", "-pix_fmt", "bgr0",
+                            path], stdin=subprocess.PIPE)
     for f in frames:
         enc.stdin.write(np.ascontiguousarray(f).tobytes())
     enc.stdin.close()
@@ -422,6 +436,17 @@ for s in per_step:
 
 write_mp4(os.path.join(args.out, "gen.mp4"), gens)
 write_mp4(os.path.join(args.out, "render.mp4"), rnds)
+# Every displayed frame losslessly, in display order, with its time and the pose it was made for.
+write_ffv1(os.path.join(args.out, "lossless.mkv"), gens)
+json.dump({"video": "lossless.mkv", "size": [gens[0].shape[1], gens[0].shape[0]],
+           "native_size": [gens[0].shape[1], gens[0].shape[0]], "fps": 16,
+           "notes": "generated frames in display order; t = head time the frame's pose comes from, "
+                    "ready_s = display time (server pacing); pose = scaffold camera from the head trace",
+           "frames": [{"t": round(ht, 4), "ready_s": round(sh, 4),
+                       "pose": dict(zip(("yaw_deg", "pitch_deg"), [round(v, 3) for v in head_pose(ht)[:2]]),
+                                    pos_m=[round(v, 4) for v in head_pose(ht)[2]])}
+                      for ht, sh in zip(head_t, shown)]},
+          open(os.path.join(args.out, "lossless.json"), "w"), indent=1)
 chunk = [s for s in per_step if s["step"] > 1]
 med = float(np.median([s["wall_ms"] for s in chunk])) / 1000
 motion_rel = os.path.relpath(os.path.abspath(args.motion), os.path.abspath(args.out))

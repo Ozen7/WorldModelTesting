@@ -129,12 +129,12 @@ sbatch --constraint=a100_80gb slurm/moverse.sbatch     # the GPU these numbers c
 
 Nothing in the MoVerse submodule is edited. The image and scripts:
 
-- install upstream's `requirements.txt` unchanged, resolved once and pinned in
-  `apptainer/moverse/requirements.lock.txt` (torch 2.6.0 from PyPI is the CUDA 12.4 build);
-- add the prebuilt flash-attn 2.7.4.post1 wheel for torch 2.6 (upstream: "install
-  separately"); the KV-cache attention uses it when present, otherwise PyTorch SDPA;
-- build gsplat 1.5.3 from its source release with CUDA kernels for sm_80 at image build
-  time (PyPI's wheel compiles them on first use);
+- install upstream's `requirements.txt`, resolved once and pinned in
+  `apptainer/moverse/requirements.lock.txt`, **except torch** (see below);
+- add the prebuilt flash-attn wheel (upstream: "install separately"); the KV-cache attention
+  uses it when present, otherwise PyTorch SDPA;
+- build gsplat 1.5.3 from its source release with CUDA kernels at image build time (PyPI's
+  wheel compiles them on first use);
 - build the Vue web client with pnpm from upstream's `pnpm-lock.yaml` (upstream: `npm
   install`, no npm lock file) and drop Node afterwards;
 - skip Depth-Anything-3, FLUX, gimbal360 and the Gaussian predictor (stages I-II);
@@ -144,6 +144,18 @@ Nothing in the MoVerse submodule is edited. The image and scripts:
   image is read-only;
 - keep every write in bound folders (`--contain`; caches in `$CACHE_DIR/moverse`, `/tmp`
   in `$TMP_DIR`).
+
+**Rebuilt 2026-11-16 for the study's GPUs** (user-approved; SLURM job 6942669, 32 min on a
+CPU node). Upstream pins torch 2.6.0, whose PyPI build (CUDA 12.4) has no kernels for the RTX
+5080 (sm_120), and the first image compiled gsplat for the A100 (sm_80) only, so it could not
+run on the H100 either. The image now has torch 2.7.1 + torchvision 0.22.1 with CUDA 12.8
+(from download.pytorch.org, on a CUDA 12.8 base image), triton 3.3.1, sympy 1.14.0, the
+CUDA 12.8 `nvidia-*` libraries, flash-attn 2.8.3 (the torch 2.7 wheel; was 2.7.4.post1) and
+gsplat kernels for 8.0, 8.9, 9.0 and 12.0. Every other package is the same version (compared
+package by package with the old image), installed with `--no-deps` from the lock, and
+`uv pip check` passes. The previous image is kept as `moverse-2026-11-08.sif`; the
+A100-SXM4-80GB baseline (job 6938315) ran on it, so differences between the baseline and new
+A100-80GB runs can come from the torch upgrade.
 
 The headless driver (`apptainer/moverse/headless.py`) is new code. It reuses the server's
 loading and step functions; its only stand-in is a camera object that hands

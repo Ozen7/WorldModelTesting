@@ -1,0 +1,103 @@
+{
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "torch": "2.7.1+cu128",
+ "host": "cheetah04",
+ "time": "2026-11-16T23:45:54",
+ "scene": "alcove",
+ "resolution": "832x480",
+ "decoder": "TAEHV (taew2_1.pth)",
+ "settings": {
+  "config": "configs/inference/cond_inference_multi.yaml",
+  "denoising_steps": [
+   1000,
+   800
+  ],
+  "local_attn_size": 6,
+  "memrope": true,
+  "render_fov_deg": 85.0,
+  "dtype": "bfloat16",
+  "seed": 0,
+  "pos_scale": 1.0
+ },
+ "fx_px": 454.0,
+ "poses": {
+  "start": {
+   "image_shift_px": [
+    0.0,
+    -0.0
+   ],
+   "response": 1.0
+  },
+  "yaw +10 (right)": {
+   "image_shift_px": [
+    -79.8,
+    0.2
+   ],
+   "response": 0.153
+  },
+  "yaw -10 (left)": {
+   "image_shift_px": [
+    80.0,
+    0.1
+   ],
+   "response": 0.197
+  },
+  "pitch +10 (up)": {
+   "image_shift_px": [
+    0.1,
+    79.8
+   ],
+   "response": 0.253
+  },
+  "pitch -10 (down)": {
+   "image_shift_px": [
+    -0.1,
+    -80.2
+   ],
+   "response": 0.236
+  },
+  "yaw +30": {
+   "image_shift_px": [
+    -243.0,
+    -0.2
+   ],
+   "response": 0.09
+  },
+  "pitch +30": {
+   "image_shift_px": [
+    -0.4,
+    -236.8
+   ],
+   "response": 0.116
+  },
+  "forward 0.3 m": {
+   "image_shift_px": [
+    -28.9,
+    -13.6
+   ],
+   "response": 0.002
+  },
+  "right 0.3 m": {
+   "image_shift_px": [
+    -48.1,
+    0.1
+   ],
+   "response": 0.382
+  },
+  "up 0.3 m": {
+   "image_shift_px": [
+    -0.0,
+    48.3
+   ],
+   "response": 0.319
+  }
+ },
+ "checks": {
+  "yaw + turns right": true,
+  "yaw - turns left": true,
+  "pitch + looks up": true,
+  "pitch - looks down": true,
+  "pos right moves right": true,
+  "pos up moves up": true
+ }
+}

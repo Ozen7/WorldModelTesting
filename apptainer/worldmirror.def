@@ -1,13 +1,14 @@
 # WorldMirror 2.0 for Apptainer: the same environment as docker/worldmirror/Dockerfile, for
 # machines without Docker. Build from the repo root (needs root, or --fakeroot if enabled):
 #   sudo apptainer build "$SIF_DIR/worldmirror.sif" apptainer/worldmirror.def
-# gsplat's CUDA kernels are compiled for TORCH_CUDA_ARCH_LIST: 8.0 = A100, 8.9 = RTX 40.
-# For another GPU add e.g. --build-arg TORCH_CUDA_ARCH_LIST="8.0;9.0" (Apptainer >= 1.2).
+# gsplat's CUDA kernels are compiled for TORCH_CUDA_ARCH_LIST: 8.0 = A100, 8.9 = RTX 40,
+# 9.0 = H100, 12.0 = RTX 50 (9.0 and 12.0 added 2026-11-16 for the study's four GPUs; CUDA 12.8
+# is the first that compiles sm_120). Override with --build-arg TORCH_CUDA_ARCH_LIST=....
 Bootstrap: docker
 From: nvidia/cuda:12.8.1-devel-ubuntu22.04
 
 %arguments
-    TORCH_CUDA_ARCH_LIST=8.0;8.9
+    TORCH_CUDA_ARCH_LIST=8.0;8.9;9.0;12.0
 
 %files
     HY-World-2.0 /app

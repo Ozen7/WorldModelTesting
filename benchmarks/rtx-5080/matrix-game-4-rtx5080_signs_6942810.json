@@ -1,0 +1,50 @@
+{
+ "yaw_right_20": {
+  "frames": [
+   165,
+   204
+  ],
+  "camera_yaw_deg": [
+   -5.53,
+   14.47
+  ],
+  "camera_pitch_deg": [
+   0.0,
+   0.0
+  ],
+  "image_shift_px": [
+   -143,
+   -3
+  ],
+  "image_shift_px_one_step_full_frame": [
+   -14,
+   -59
+  ]
+ },
+ "pitch_up_10": {
+  "frames": [
+   221,
+   263
+  ],
+  "camera_yaw_deg": [
+   14.47,
+   14.47
+  ],
+  "camera_pitch_deg": [
+   0.0,
+   10.0
+  ],
+  "image_shift_px": [
+   0,
+   68
+  ],
+  "image_shift_px_one_step_full_frame": [
+   2,
+   89
+  ]
+ },
+ "right_turn_moves_content_left": true,
+ "look_up_moves_content_down": true,
+ "camera_yaw_increases_on_right_turn": true,
+ "video": "generated.mp4"
+}

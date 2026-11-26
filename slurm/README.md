@@ -1,82 +1,94 @@
 # SLURM jobs (UVA CS cluster)
 
-One job per model: it runs the model's profiling and its head-motion showcase, then writes the
-real-time side-by-side video. Jobs are submitted from a login node (**portal** or the NoMachine
-desktops); gpusrv* servers are not part of SLURM and have no `sbatch`. Compute nodes see `/u`
-and `/bigtemp`, so the repo, the images and the weights are used where they are.
+One job per model and GPU configuration: it runs the model's profiling and its head-motion
+showcase, then writes the real-time side-by-side video. What runs where, and the rules for
+it, are in [`docs/plan.md`](../docs/plan.md): six models × four configurations, one GPU per
+job, pinned to its node with `--nodelist`, released precision and default settings only (no
+offloading or quantization to make a model fit).
 
-Submit from the repo root (log paths and `slurm/common.sh` are relative to it):
+| Label | Node |
+|---|---|
+| `RTX-5080` | nekomata01 |
+| `A100-40GB` | cheetah01 |
+| `A100-80GB` | cheetah04 |
+| `H100-NVL` | serval08 |
+
+**Status (2026-11-16):** the job scripts follow the plan: one job per model and configuration,
+pinned with `--nodelist` by `slurm/submit.sh`, released settings only (`hyworld-pano` always runs
+with `--offload none`, `panoworld` with upstream's quick-start flags), every run in its own
+folder, every head-motion frame kept losslessly, and the stability metric as the last step.
+Matrix-Game 2.0 and WorldMirror have jobs of their own now.
 
 ```bash
 ssh portal.cs.virginia.edu
 cd ~/Workspace/WorldModelTesting
-
-# 1. A few minutes per GPU type: every image's torch/driver check, gsplat kernels, EGL for the game.
-sbatch slurm/check.sbatch                              # A100 40 GB (cheetah01)
-sbatch --constraint=h100_94gb slurm/check.sbatch       # H100 NVL 94 GB (serval03, serval06-09)
-
-# 2. The models (after the checks pass on that GPU type)
-sbatch slurm/matrix-game-4.sbatch                      # A100 40 GB, ~1 h
-sbatch slurm/moverse.sbatch                            # A100 40 GB only (gsplat built for sm_80), ~1-2 h
-sbatch slurm/hyworld-pano.sbatch                       # A100 40 GB, weights offloaded group by group
-sbatch slurm/panoworld.sbatch                          # H100 NVL 94 GB (upstream asks for 80 GB)
-
-# Optional second GPU type
-sbatch --constraint=a100_40gb slurm/panoworld.sbatch   # does it fit in 40 GB with offloading?
-sbatch --constraint=h100_94gb slurm/hyworld-pano.sbatch      # no offloading needed on 94 GB
-sbatch --constraint=h100_94gb slurm/matrix-game-4.sbatch
-
-squeue --me                                            # queue; sacct -j <id> for finished jobs
+bash slurm/submit.sh check all                  # every image's GPU check on the four nodes (no weights)
+bash slurm/submit.sh worldmirror RTX-5080       # one model on one configuration
+bash slurm/submit.sh matrix-game-4 all          # one model on all four configurations
+PRESET=rtx5080 bash slurm/submit.sh matrix-game-4 RTX-5080   # upstream's 8-bit preset, only after INFEASIBLE
+sbatch -J build-moverse slurm/build.sbatch moverse           # rebuild an image (CPU node), old one kept
+squeue --me                                     # queue; sacct -j <id> for finished jobs
 ```
 
-| Job | Default GPU | Time limit | Memory | Steps |
-|---|---|---|---|---|
-| `check` | `a100_40gb` | 45 min | 48 GB | torch/driver checks of all six images, MG4 game over EGL (no weights) |
-| `matrix-game-4` | `a100_40gb` | 3 h | 96 GB | GPU check, camera sign check, 60 s benchmark at 40 fps capture, head trace, real-time video |
-| `moverse` | `a100_40gb` | 4 h | 96 GB | pose check, smoke, benchmark (TAEHV), benchmark (Wan VAE), head trace, real-time video |
-| `hyworld-pano` | `a100_40gb` | 3 h | 128 GB | Qwen panorama (960×1952, 40 steps), 3DoF look-around, real-time video |
-| `panoworld` | `h100_94gb` | 4 h | 160 GB | quick-start generation (retried with more offloading on < 80 GB GPUs), head views, real-time video |
+| Job | Time limit | Memory | Steps |
+|---|---|---|---|
+| `check` | 45 min | 48 GB | GPU checks of all six images (torch, gsplat, flash-attn), MG4 game over EGL |
+| `matrix-game-4` | 3 h | 96 GB | GPU check, camera sign check, 60 s benchmark at 40 fps capture, head trace, replay, stability |
+| `moverse` | 4 h | 96 GB | pose check, smoke, benchmark (TAEHV), benchmark (Wan VAE), head trace, replay, stability |
+| `hyworld-pano` | 3 h | 96 GB | Qwen panorama (960×1952, 40 steps, no offload), 3DoF look-around, replay, stability |
+| `panoworld` | 4 h | 96 GB | upstream's quick-start, head views from its lossless output, replay, stability |
+| `worldmirror` | 1 h | 48 GB | reconstruct Messy_Room (16 frames), render every head pose, replay, stability |
+| `matrix-game-2` | 2 h | 64 GB | 30-step benchmark (360-frame session), head trace (calibrated mapping), replay, stability |
+| `stability` | 1 h | 16 GB | `stability/warp_error.py` on any frames (any GPU) |
+| `build` (CPU partition) | 4 h | 32 GB | rebuild one image next to the current one; the old one is kept as `<image>-<date>.sif` |
 
-GPUs are requested by feature (`--constraint`), as the department's wiki asks, not by host
-name. `cheetah01` has 4 × A100 40 GB (`a100_40gb`); `serval03` has 1 × H100 NVL 94 GB and
-`serval06-09` have 2 each (`h100_94gb`).
+Memory is host RAM, at most 96 GB so that every job fits the RTX 5080 nodes (125 GB) and next to
+the long jobs on cheetah01.
+
+Jobs are submitted from a login node (**portal** or the NoMachine desktops); gpusrv* servers are
+not part of SLURM and have no `sbatch`. Compute nodes see `/u` and `/bigtemp`, so the repo, the
+images and the weights are used where they are. Submit from the repo root (log paths and
+`slurm/common.sh` are relative to it).
 
 ## Where things go
 
 - Job log: `outputs/slurm/<job>-<id>.out`; per-step return codes and times:
   `outputs/slurm/<job>-<id>.tsv`. A job fails (in `sacct`) if any step failed, but it keeps
   going after a failed step when later steps do not depend on it.
-- Head-motion runs: `outputs/phone/<gpu tag>/alyx-p43-0500/<model>/` with `stream.json` and
-  `realtime.mp4`, where the tag comes from the GPU name (`a100-sxm4-40gb`, `a100-pcie-40gb`,
-  `h100-nvl`, ...), so runs on different GPUs never overwrite each other. The trace itself is
-  `outputs/phone/a100/alyx-p43-0500/motion.json` (from cougar01's bring-up).
-- Benchmarks: `outputs/<model>/<gpu tag>/...` and the paths each guide lists
-  (`docs/<model>.md`); they are copied into `benchmarks/<gpu>/` when written up.
+- Every job has its own folder, named by configuration and job ID (`RUN_TAG=<config>/<job>-<id>`,
+  set in `common.sh`, which refuses to reuse one): head-motion runs in
+  `outputs/phone/runs/<RUN_TAG>/<model>/` (`lossless.mkv` + `lossless.json`: every frame
+  losslessly with its time and pose; `stability/`: `per_pair.csv`, `summary.json`; `stream.json`,
+  `realtime.mp4`; plus the trace it replayed, `motion.json`), model outputs and benchmarks in
+  `outputs/<model>/runs/<RUN_TAG>/` (PanoWorld: `outputs/panoworld/quickstart-<config>-<id>/`).
+  The trace is `outputs/phone/a100/alyx-p43-0500/motion.json`. Results from before the plan stay
+  where they were (`outputs/phone/<gpu tag>/...`, `outputs/<model>/<gpu tag>/`).
 - Each job gets its own container `/tmp` (`/bigtemp/bmz5ds/tmp/slurm-<id>`, deleted at the end).
-  The `flock /bigtemp/bmz5ds/gpu.lock` used on cougar01 is skipped in SLURM jobs: the allocation
-  already gives the job its GPU alone.
 
-## Tested so far (2026-11-15)
+## Run log
 
-`check.sbatch` ran outside SLURM on gpusrv09 (RTX 4000 Ada, sm_89, GPU 0) with the job
-environment set by hand. Everything passed: MG4's torch build, Triton kernel and CUDA graphs,
-and its game over EGL on the NVIDIA GPU; gsplat in moverse.sif; torch in hyworld-pano.sif and
-worldmirror.sif; and panoworld.sif (rebuilt the same day) with every checkpoint resolving
-offline. Nothing has been submitted to SLURM yet. The compute nodes' driver versions are unknown until the check
-job runs: matrix-game-4.sif uses CUDA 13.2 wheels, the others CUDA 11.8–12.8.
+- 2026-11-15, gpusrv09 (outside SLURM, RTX 4000 Ada): `check.sbatch`'s steps all passed.
+- 2026-11-15, SLURM: `check.sbatch` passed on cheetah01 (A100-PCIE-40GB, job 6938209) and on
+  serval08 (H100 NVL, job 6938210) except `moverse` (gsplat has no sm_90 kernels: "negative
+  dimension"). Both nodes run driver 580.159.04.
+- 2026-11-15/16, baseline runs (latency and throughput; no PNG frames): panoworld 6938469 on
+  serval08 (H100 NVL, 11 min 53 s); matrix-game-4 6938314 (14 min 20 s), moverse 6938315
+  (17 min 24 s) and hyworld-pano 6938316 (17 min 20 s) on cheetah04 (A100-SXM4-80GB). Every
+  step passed. PanoWorld's first attempt (6938317) failed on checkpoints referenced only by
+  training configs (fixed in `apptainer/panoworld/profile_generate.py`).
+- 2026-11-16: four A100 40 GB jobs (6940753–6940756) were cancelled before they started: they
+  used the old offloading fallbacks and saved no frames.
+- 2026-11-16: stability sanity checks (`stability.sbatch`, RTX 2080 Ti, job 6942650) passed;
+  values in `stability/README.md`. Image rebuilds on CPU nodes (`build.sbatch`):
+  `hyworld-pano` 6942655 (31 min), `worldmirror` 6942654 (42 min), `moverse` 6942669 (32 min;
+  the first attempt, 6942658, failed when the lock re-resolved torch back to 2.6.0).
+- 2026-11-16: `check.sbatch` passed on cheetah01 (A100-PCIE-40GB, job 6942634, old images) and on
+  nekomata01 (RTX 5080, jobs 6942632 and 6942730, rebuilt images): every image runs on sm_120,
+  including gsplat and flash-attn 2.8.3.
+- 2026-11-16/17: the 24 study runs, all with lossless frames and stability: RTX-5080 jobs 6942739,
+  6942745, 6942749, 6942753, 6942757, 6942810 (MG4 `PRESET=rtx5080`), 6942865; A100-40GB 6942742,
+  6942746, 6942750, 6942754, 6942758, 6942866; A100-80GB 6942743, 6942747, 6942751, 6942755,
+  6942759, 6942867; H100-NVL 6942744, 6942748, 6942752, 6942756, 6942760, 6942868. GPU checks on
+  cheetah04 (6942635) and serval08 (6942633) passed with the rebuilt images. Results:
+  `docs/results.md`.
 
-On SLURM (2026-11-15, submitted from portal04): `check.sbatch` passed every step on cheetah01
-(A100-PCIE-40GB, job 6938209, 3 min 20 s) and on serval08 (H100 NVL, job 6938210) except
-`moverse`, as expected: gsplat in moverse.sif has no sm_90 kernels and returns garbage there
-("negative dimension"). Both nodes run driver 580.159.04; MG4's game renders over EGL on the
-A100 and the H100. serval03 was down; `h100_94gb` also matches serval06-09. The four model jobs
-were submitted the same evening (6938314 matrix-game-4, 6938315 moverse, 6938316 hyworld-pano,
-6938317 panoworld). The three A100 jobs were then widened to `a100_40gb|a100_80gb` with
-`scontrol update` (the 40 GB node was booked for days). PanoWorld 6938317 failed after 47 s on
-checkpoints referenced only by training configs (see docs/panoworld.md); 6938469 is the
-resubmission with the fix in `profile_generate.py`.
-
-Results (all four finished, every step passed): panoworld 6938469 on serval08 (H100 NVL,
-11 min 53 s), matrix-game-4 6938314 (14 min 20 s), moverse 6938315 (17 min 24 s) and
-hyworld-pano 6938316 (17 min 20 s), the last three on cheetah04 (A100-SXM4-80GB). Numbers are
-in each model's guide and in `benchmarks/h100-nvl/` and `benchmarks/a100-sxm4-80gb/`.

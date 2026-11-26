@@ -194,7 +194,7 @@ bash apptainer/run_hyworld.sh download pano                  # 58.6 GB
 mkdir -p outputs/hyworld/messy_room
 cp HY-World-2.0/examples/worldrecon/realistic/Messy_Room/frame_0000.png outputs/hyworld/messy_room/input.png
 flock /bigtemp/bmz5ds/gpu.lock apptainer/run_hyworld.sh hyworld-pano python /work/pano_qwen.py \
-  --image /data/messy_room/input.png --save /data/messy_room/panorama.png --offload group
+  --image /data/messy_room/input.png --save /data/messy_room/panorama.png --offload none
 ```
 
 ### Fitting a 20B model into 40 GB
@@ -208,12 +208,13 @@ and only changes where the weights live:
 | `--offload` | Where the weights live | Tested |
 |---|---|---|
 | `none` | everything on the GPU, as upstream | **A100-SXM4-80GB (SLURM job 6938316): fits, peak 62 GiB** |
-| `group` | transformer blocks streamed from CPU memory one group at a time (diffusers group offloading) | not run yet; the default for GPUs under 80 GB in `slurm/hyworld-pano.sbatch` |
+| `group` | transformer blocks streamed from CPU memory one group at a time (diffusers group offloading) | not run |
 | `model` | each whole model moved to the GPU only while it runs | not run; the 38 GiB transformer alone leaves little room on 40 GB |
 | `sequential` | diffusers' per-layer CPU offload | not run (slowest) |
 
-The SLURM job could run on either A100 type and got an 80 GB card, so it used `none`. The
-40 GB question (does `group` fit, and how much slower is it) is still open.
+The study runs `none` (upstream's placement) on every GPU configuration; the offload modes are
+not used, because the plan excludes offloading to make a model fit (`docs/plan.md`). Below
+~62 GiB of GPU memory the panorama is recorded as INFEASIBLE.
 
 ### Results (Messy_Room frame, A100-SXM4-80GB, SLURM job 6938316, 2026-11-16)
 
@@ -252,8 +253,7 @@ and slightly left at the start shows the guitars and coffee table of the input p
 
 ### What was not verified
 
-- The 40 GB A100 with `--offload group` (or any offload mode): not run; the only run had an
-  80 GB card.
+- Any offload mode: not run, and not part of the study (`docs/plan.md`).
 - Image quality beyond looking at it: no metrics, one input photo, one seed.
 - World generation (planning, WorldStereo, 3DGS training): not run, by the user's choice.
 
@@ -274,6 +274,14 @@ The HY-World source is not edited. Differences from following its README by hand
   fetched at build time instead of relying on submodule checkouts.
 - FlashAttention-2 (prebuilt wheel) is used instead of FlashAttention-3, which upstream
   recommends only for Hopper. On H100/H20, building FA3 into the image may be faster.
+- **Panorama image (`hyworld-pano.sif`), rebuilt 2026-11-16** (SLURM job 6942655, 31 min on a
+  CPU node, user-approved): upstream's panogen README uses the CUDA 11.8 build of torch 2.7.1,
+  which has no kernels for the RTX 5080 (sm_120). The image now uses the CUDA 12.8 build of the
+  same torch/torchvision/torchaudio 2.7.1 (`apptainer/hyworld-pano.def`,
+  `docker/hyworld-pano/Dockerfile`). Only the `nvidia-*` CUDA libraries changed
+  (`docker/hyworld-pano/requirements.lock.txt`); every other package is the same version. The
+  previous image is kept as `hyworld-pano-2026-11-08.sif`; the A100-SXM4-80GB baseline (job
+  6938316) ran on it.
 - Python packages are frozen in `docker/hyworld*/requirements.lock.txt`.
 - `peft==0.18.1` is added to the panorama image (Dockerfile, `.def` and lock file, 2026-11-07). diffusers' `load_lora_weights`, which loads the HY-Pano 2.0 LoRA in the Qwen backend, needs it, but `hyworld2/panogen/requirements.txt` does not list it. The import and `--help` checks above did not catch this; it shows up only when the LoRA is loaded.
 - On a 40 GB GPU the Qwen backend runs through `apptainer/hyworld/pano_qwen.py`, which wraps upstream's pipeline class and only changes where the weights live (see the A100 section).

@@ -11,7 +11,10 @@ The GPU path (torch grid_sample, what a headset renderer would do) is the timed 
 for stream.json. The same views are also timed on the CPU with OpenCV remap (map
 computation included) as a phone-side reference.
 
-Writes to --out: look_around.mp4, timing.json, stream.json (docker/phone/realtime_video.py).
+Writes to --out: look_around.mp4, timing.json, stream.json (docker/phone/realtime_video.py), and
+for the stability metric (stability/warp_error.py) every view losslessly in lossless.mkv (FFV1, RGB)
+with lossless.json (each view's trace time, ready time and head pose). Both are written after the
+timed loop, from the frames it kept in memory.
 
   flock /bigtemp/bmz5ds/gpu.lock apptainer/run.sh worldmirror python - \
       --pano /phone/a100/alyx-p43-0500/hyworld-qwen/panorama.png \
@@ -132,6 +135,21 @@ for fr in frames:
     proc.stdin.write(np.ascontiguousarray(fr).tobytes())
 proc.stdin.close()
 assert proc.wait() == 0
+
+# Lossless copy of the same frames for the stability metric (FFV1 decodes to the exact pixels).
+proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                         "-s", f"{W}x{H}", "-r", str(motion["fps"]), "-i", "-", "-c:v", "ffv1", "-level", "3",
+                         "-g", "1", "-pix_fmt", "bgr0", os.path.join(args.out, "lossless.mkv")], stdin=subprocess.PIPE)
+for fr in frames:
+    proc.stdin.write(np.ascontiguousarray(fr).tobytes())
+proc.stdin.close()
+assert proc.wait() == 0
+json.dump({"video": "lossless.mkv", "size": [W, H], "native_size": [W, H], "fps": motion["fps"],
+           "notes": "one view per trace sample; t = trace time, ready_s = t + GPU render time",
+           "frames": [{"t": round(t, 4), "ready_s": round(t + ms / 1000, 4),
+                       "pose": {"yaw_deg": round(y, 3), "pitch_deg": round(pi, 3)}}
+                      for t, ms, y, pi in zip(ts, gpu_ms, yaws, pitches)]},
+          open(os.path.join(args.out, "lossless.json"), "w"), indent=1)
 
 stat = lambda a: {"median": round(float(np.median(a)), 3), "p95": round(float(np.percentile(a, 95)), 3),  # noqa: E731
                   "max": round(float(np.max(a)), 3)}

@@ -106,7 +106,6 @@ bash apptainer/panoworld/fetch_weights.sh
 
 # 4. Upstream's quick-start (lobby demo), with timing and memory probes
 bash apptainer/panoworld/generate.sh quickstart-<gpu>              # outputs/panoworld/<variant>/
-bash apptainer/panoworld/generate.sh offload-all-<gpu> --offload_text_encoder --offload_tokenizer   # < 80 GB GPUs
 
 # 5. Head-motion showcase (CPU only), then the real-time replay (worldmirror.sif, CPU only)
 apptainer/run_panoworld.sh python - --erp /outputs/<variant>/pano_v3_512x1024_equirect_s42.mp4 \

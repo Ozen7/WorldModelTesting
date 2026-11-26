@@ -6,6 +6,10 @@ yaw and pitch. This script does that for a motion.json (docker/phone/headset_to_
 and writes, into --out:
   erp.mp4          the generated ERP video, as generated (copied)
   views.mp4        one perspective view per display frame (the trace's fps), H.264
+  lossless.mkv     the same views losslessly (FFV1, RGB) for stability/warp_error.py, with
+  lossless.json    each view's trace time, ready time, clip frame and head pose
+                   (pass --erp the lossless <name>.mkv that profile_generate.py writes, so the
+                   views come from the exact generated pixels rather than upstream's H.264)
   stream.json      for docker/phone/realtime_video.py (see its docstring)
   head_views.json  resampling timings and the settings used
   check_*.png      sign-convention checks on a real frame
@@ -167,7 +171,26 @@ for img in views:
     enc.stdin.write(np.ascontiguousarray(img).tobytes())
 enc.stdin.close()
 assert enc.wait() == 0, "ffmpeg failed"
-shutil.copyfile(args.erp, os.path.join(args.out, "erp.mp4"))
+enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{VW}x{VH}",
+                        "-r", f"{fps:g}", "-i", "-", "-c:v", "ffv1", "-level", "3", "-g", "1", "-pix_fmt", "bgr0",
+                        os.path.join(args.out, "lossless.mkv")], stdin=subprocess.PIPE)
+for img in views:
+    enc.stdin.write(np.ascontiguousarray(img).tobytes())
+enc.stdin.close()
+assert enc.wait() == 0, "ffmpeg failed"
+lossless_src = args.erp.endswith(".mkv")
+json.dump({"video": "lossless.mkv", "size": [VW, VH], "native_size": [VW, VH], "erp_size": [W, H], "fps": fps,
+           "erp_source": args.erp, "erp_source_lossless": lossless_src,
+           "notes": "one view per trace sample; t = trace time, ready_s = t + median resampling time",
+           "frames": [{"t": round(float(t[i]), 4), "ready_s": round(float(t[i]) + float(np.median(lat_ms)) / 1000, 4),
+                       "clip_frame": int(idx[i]), "pose": {"yaw_deg": round(float(yaw[i]), 3),
+                                                           "pitch_deg": round(float(pitch[i]), 3)}}
+                      for i in range(len(t))]},
+          open(os.path.join(args.out, "lossless.json"), "w"), indent=1)
+if lossless_src:
+    shutil.copyfile(args.erp, os.path.join(args.out, "erp.mkv"))
+else:
+    shutil.copyfile(args.erp, os.path.join(args.out, "erp.mp4"))
 
 pregen = args.pregenerated_s
 gen_info = {}

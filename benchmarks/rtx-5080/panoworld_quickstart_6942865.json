@@ -1,0 +1,295 @@
+{
+ "model": "PanoWorld (panoworld_main, model_ema_bf16.pt) on Cosmos-Predict2.5-2B",
+ "driver": "580.159.04",
+ "variant": "quickstart-RTX-5080-6942865",
+ "date": "2026-11-16 20:51",
+ "gpu": "NVIDIA GeForce RTX 5080",
+ "gpu_total_gib": 15.5,
+ "host": "nekomata01",
+ "versions": {
+  "torch": "2.7.0+cu128",
+  "flash_attn": "2.7.3",
+  "transformers": "4.51.3",
+  "transformer_engine": "2.2+cu128.torch27"
+ },
+ "generate_pano_args": [
+  "--input_path",
+  "assets/panotest/lobby.png",
+  "--prompt",
+  "A modern apartment or office building entrance lobby with warm ambient lighting. The space features symmetrical wooden wall panels on both sides, recessed ceiling lights, and a black-and-white geometric checkered tile floor bordered by dark marble. In the center foreground, a man wearing a long brown winter coat, dark pants, and black sneakers is walking across the lobby while looking at his phone. His motion is slightly blurred to emphasize movement. The lobby includes modern lounge chairs in soft neutral tones, small round side tables, decorative plants in red planters, and a central entrance door with glass panels at the back.",
+  "--pano_prompt",
+  "A 360-degree equirectangular view of a modern apartment lobby with warm ambient lighting, wooden panels, checkered tile floor, and a central glass entrance door.",
+  "--output_dir",
+  "/outputs/quickstart-RTX-5080-6942865",
+  "--finetune_checkpoint",
+  "/weights/PanoWorld/panoworld_main/model_ema_bf16.pt",
+  "--resolution",
+  "512,1024",
+  "--num_frames",
+  "93",
+  "--guidance",
+  "7",
+  "--num_steps",
+  "35",
+  "--seed",
+  "42",
+  "--equirect_rope",
+  "--num_input_frames",
+  "1",
+  "--fov_x",
+  "90.0",
+  "--yaw",
+  "0.0",
+  "--pitch",
+  "0.0",
+  "--roll",
+  "0.0",
+  "--i2v_resolution",
+  "480,640",
+  "--use_clip",
+  "--v3",
+  "--disable_guardrails",
+  "--offload_diffusion_model"
+ ],
+ "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1.02 GiB. GPU 0 has a total capacity of 15.47 GiB of which 253.75 MiB is free. Including non-PyTorch memory, this process has 15.21 GiB memory in use. Of the allocated memory 14.72 GiB is allocated by PyTorch, and 207.38 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+ "config_only_checkpoints_not_downloaded": [
+  {
+   "uri": "s3://bucket/cosmos_diffusion_v2/official_runs_vid2vid/Stage-c_pt_4-reason_embeddings-v1p1-Index-26-Size-2B-Res-720-Fps-16-Note-T2V_high_sigma_loss_reweighted_1_1_rectified_flow_only_resume2/checkpoints/iter_000023000/model",
+   "module": "cosmos_predict2/experiments/base/cosmos_nemo_assets.py",
+   "error": "LocalEntryNotFoundError"
+  },
+  {
+   "uri": "s3://bucket/cosmos_diffusion_v2/official_runs_vid2vid/Stage-c_pt_4-reason_embeddings-v1p1-Index-26-Size-2B-Res-720-Fps-16-Note-T2V_high_sigma_loss_reweighted_1_1_rectified_flow_only_resume2/checkpoints/iter_000023000/model",
+   "module": "cosmos_predict2/experiments/base/cosmos_nemo_assets_lora.py",
+   "error": "LocalEntryNotFoundError"
+  },
+  {
+   "uri": "s3://bucket/cosmos_diffusion_v2/official_runs_vid2vid/Stage-c_pt_4-reason_embeddings-v1p1-Index-26-Size-2B-Res-720-Fps-16-Note-T2V_high_sigma_loss_reweighted_1_1_rectified_flow_only_resume2/checkpoints/iter_000023000/model",
+   "module": "cosmos_predict2/experiments/base/groot.py",
+   "error": "LocalEntryNotFoundError"
+  },
+  {
+   "uri": "s3://bucket/cosmos_diffusion_v2/official_runs_text2world/Stage-c_pt_4-reason_embeddings-v1p1-Index-43-Size-14B-Res-720-Fps-16_resume_from_reason1p1_rectified_flow_shift5_high_sigma/checkpoints/iter_000012500/model",
+   "module": "cosmos_predict2/experiments/base/groot.py",
+   "error": "LocalEntryNotFoundError"
+  }
+ ],
+ "lossless_videos": [],
+ "wall_s": 64.9,
+ "wall_s_note": "process wall time from the profiler's start (imports, model loads, both diffusion passes, saving)",
+ "phases": {},
+ "loads": [
+  {
+   "name": "torch_load",
+   "phase": "setup",
+   "file": "<_io.BytesIO object at 0x147c87fc9800>",
+   "start_s": 55.5,
+   "s": 0.479
+  }
+ ],
+ "vae_encode_s": [],
+ "vae_decode_s": [],
+ "peak_vram_gib": {
+  "nvidia_smi_whole_gpu": 15.22,
+  "torch_max_allocated_by_phase": {},
+  "torch_max_reserved_by_phase": {}
+ },
+ "smi_trace_gib": [
+  [
+   8.6,
+   0.0,
+   0
+  ],
+  [
+   10.5,
+   0.0,
+   0
+  ],
+  [
+   11.9,
+   0.0,
+   0
+  ],
+  [
+   13.3,
+   0.0,
+   0
+  ],
+  [
+   14.6,
+   0.0,
+   0
+  ],
+  [
+   15.9,
+   0.0,
+   0
+  ],
+  [
+   17.3,
+   0.0,
+   0
+  ],
+  [
+   18.6,
+   0.0,
+   0
+  ],
+  [
+   20.6,
+   0.0,
+   0
+  ],
+  [
+   22.2,
+   0.0,
+   0
+  ],
+  [
+   23.5,
+   0.0,
+   0
+  ],
+  [
+   24.8,
+   0.0,
+   0
+  ],
+  [
+   26.2,
+   0.0,
+   0
+  ],
+  [
+   27.8,
+   0.0,
+   0
+  ],
+  [
+   30.3,
+   0.0,
+   0
+  ],
+  [
+   32.1,
+   0.0,
+   0
+  ],
+  [
+   33.6,
+   0.0,
+   0
+  ],
+  [
+   34.8,
+   0.0,
+   0
+  ],
+  [
+   36.2,
+   0.0,
+   0
+  ],
+  [
+   37.6,
+   0.0,
+   0
+  ],
+  [
+   39.0,
+   0.0,
+   0
+  ],
+  [
+   40.3,
+   0.0,
+   0
+  ],
+  [
+   41.6,
+   0.26,
+   0
+  ],
+  [
+   42.9,
+   0.26,
+   0
+  ],
+  [
+   44.3,
+   0.26,
+   0
+  ],
+  [
+   45.7,
+   0.26,
+   0
+  ],
+  [
+   47.5,
+   0.26,
+   0
+  ],
+  [
+   48.8,
+   0.26,
+   0
+  ],
+  [
+   50.4,
+   0.26,
+   0
+  ],
+  [
+   51.7,
+   0.31,
+   0
+  ],
+  [
+   52.9,
+   0.31,
+   0
+  ],
+  [
+   54.3,
+   0.31,
+   0
+  ],
+  [
+   55.7,
+   0.31,
+   0
+  ],
+  [
+   57.0,
+   4.27,
+   0
+  ],
+  [
+   58.6,
+   8.23,
+   0
+  ],
+  [
+   59.8,
+   8.23,
+   9
+  ],
+  [
+   61.1,
+   8.23,
+   8
+  ],
+  [
+   62.4,
+   8.23,
+   8
+  ],
+  [
+   64.6,
+   15.22,
+   0
+  ]
+ ],
+ "notes": "extra flags beyond upstream's quick-start: none"
+}

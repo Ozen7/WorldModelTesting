@@ -77,8 +77,8 @@ WorldMirror build with fakeroot is untested.
 This builds `worldmirror.sif` from `apptainer/worldmirror.def`. It builds from a copy of the needed files in `APPTAINER_TMPDIR`, then moves
 the image into `SIF_DIR` as you. Under sudo, root usually can't read a home directory on NFS. A prebuilt image can't be used here: gsplat's CUDA kernels are compiled per
 GPU generation, and the Docker Hub image (`nozer7/hyworld:worldmirror-2026-10-25`) only
-has kernels for the RTX 40 series (sm_89). The definition compiles for the A100 (8.0) and
-RTX 40 (8.9).
+has kernels for the RTX 40 series (sm_89). The definition compiles for the A100 (8.0),
+RTX 40 (8.9), H100 (9.0) and RTX 50 (12.0).
 
 If the fakeroot build fails with a `fakeroot` error, the owner can enable full fakeroot
 support once with `sudo apptainer config fakeroot --add $USER`.

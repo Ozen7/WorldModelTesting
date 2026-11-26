@@ -1,8 +1,13 @@
 # MoVerse/requirements.txt (upstream, unchanged) resolved for Python 3.10 on linux x86_64 with
 # uv 0.8.12 on 2026-11-07: uv pip compile MoVerse/requirements.txt --python-version 3.10 \
 #   --python-platform x86_64-manylinux_2_35 --exclude-newer 2026-11-01T00:00:00Z
-# torch 2.6.0 from PyPI is the CUDA 12.4 build. flash-attn and gsplat's compiled kernels are
-# installed separately in apptainer/moverse.def.
+# Changed 2026-11-16 (user-approved rebuild for the RTX 5080): torch 2.6.0 -> 2.7.1,
+# torchvision 0.21.0 -> 0.22.1, triton 3.2.0 -> 3.3.1, sympy 1.13.1 -> 1.14.0 (torch 2.7.1 needs
+# >= 1.13.3; 1.14.0 is what its index serves). torch is installed from the CUDA 12.8 index first
+# and brings its own nvidia-*, triton and sympy wheels (e.g. nvidia-cudnn-cu12 9.7.1.26,
+# nvidia-cublas-cu12 12.8.3.14), so the CUDA 12.4 nvidia-* pins were removed here. The rest is
+# installed with --no-deps exactly as listed (checked by uv pip check in the build).
+# flash-attn and gsplat's compiled kernels are installed separately in apptainer/moverse.def.
 --index-url https://pypi.org/simple
 
 accelerate==1.15.0
@@ -113,40 +118,6 @@ numpy==1.26.4
     #   torchmetrics
     #   torchvision
     #   transformers
-nvidia-cublas-cu12==12.4.5.8
-    # via
-    #   nvidia-cudnn-cu12
-    #   nvidia-cusolver-cu12
-    #   torch
-nvidia-cuda-cupti-cu12==12.4.127
-    # via torch
-nvidia-cuda-nvrtc-cu12==12.4.127
-    # via torch
-nvidia-cuda-runtime-cu12==12.4.127
-    # via torch
-nvidia-cudnn-cu12==9.1.0.70
-    # via torch
-nvidia-cufft-cu12==11.2.1.3
-    # via torch
-nvidia-curand-cu12==10.3.5.147
-    # via torch
-nvidia-cusolver-cu12==11.6.1.9
-    # via torch
-nvidia-cusparse-cu12==12.3.1.170
-    # via
-    #   nvidia-cusolver-cu12
-    #   torch
-nvidia-cusparselt-cu12==0.6.2
-    # via torch
-nvidia-nccl-cu12==2.21.5
-    # via torch
-nvidia-nvjitlink-cu12==12.4.127
-    # via
-    #   nvidia-cusolver-cu12
-    #   nvidia-cusparse-cu12
-    #   torch
-nvidia-nvtx-cu12==12.4.127
-    # via torch
 omegaconf==2.3.0
     # via -r /work/requirements.txt
 opencv-python==4.11.0.86
@@ -233,7 +204,7 @@ starlette==1.7.0
     # via fastapi
 submitit==1.5.4
     # via -r /work/requirements.txt
-sympy==1.13.1
+sympy==1.14.0
     # via torch
 termcolor==3.3.0
     # via -r /work/requirements.txt
@@ -245,7 +216,7 @@ tokenizers==0.21.4
     # via
     #   -r /work/requirements.txt
     #   transformers
-torch==2.6.0
+torch==2.7.1
     # via
     #   -r /work/requirements.txt
     #   accelerate
@@ -258,7 +229,7 @@ torchao==0.16.0
     # via -r /work/requirements.txt
 torchmetrics==1.9.0
     # via -r /work/requirements.txt
-torchvision==0.21.0
+torchvision==0.22.1
     # via
     #   -r /work/requirements.txt
     #   timm
@@ -271,7 +242,7 @@ transformers==4.53.3
     # via
     #   -r /work/requirements.txt
     #   peft
-triton==3.2.0
+triton==3.3.1
     # via
     #   -r /work/requirements.txt
     #   torch

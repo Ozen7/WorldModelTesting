@@ -1,0 +1,242 @@
+{
+  "model": "Matrix-Game 4.0 (ancient-egypt)",
+  "script": "apptainer/matrix-game-4/session.py",
+  "host": "cheetah04",
+  "driver": "580.159.04",
+  "started": "2026-11-16 23:38:20",
+  "argv": [
+    "--resources",
+    "/weights/Matrix-Game-4.0",
+    "--preset",
+    "realtime",
+    "--prompt-mode",
+    "fixed",
+    "--fps",
+    "40",
+    "--seconds",
+    "60",
+    "--out",
+    "/outputs/runs/A100-80GB/matrix-game-4-6942751/bench-fps40"
+  ],
+  "fps": 40,
+  "preroll_s": 4.0,
+  "motion": "",
+  "reference_only": false,
+  "torch": "2.12.0+cu132",
+  "cuda": "13.2",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_memory_gib": 79.2,
+  "sm": "80",
+  "model_config": {
+    "scene": "ancient-egypt",
+    "scene_name": "Ancient Egypt",
+    "checkpoint": "model.safetensors",
+    "ckpt_keys": [
+      "generator_ema"
+    ],
+    "vae_backend": "taehv",
+    "steps": [
+      1000
+    ],
+    "first_steps": [
+      1000
+    ],
+    "sink_rope_mode": "fixed",
+    "sink_mode": "kv_only",
+    "sink_encoder": "taehv",
+    "sink_source": "image",
+    "sink_image": "sink.png",
+    "sink_sha256": "94e03c1a951467475f120746f71a30afd555176ea3a3d120e4d5ef6d3f8645f6",
+    "prompt": "a third-person shooter game in an ancient Egyptian desert city with a great pyramid, sandstone temples and colonnades, palm trees and sand, stylized cartoon characters firing glowing projectiles, dust and haze, realistic AAA game rendering, physically based materials, natural daylight, detailed sand and stone textures",
+    "hq_first_frame": false,
+    "prompt_mode": "fixed",
+    "prompt_interval_chunks": 1,
+    "t5_runtime": "graph",
+    "dit_parallel": "single",
+    "dit_runtime": "ring-fused",
+    "attention_backend": "sdpa",
+    "vae_graph": true,
+    "early_publish": true,
+    "profile_chunks": true,
+    "reference_pipeline": "stream",
+    "experimental_runtime": true
+  },
+  "vram_after_init_gib": 12.593790054321289,
+  "peak_vram_load_torch_allocated_gib": 20.143839836120605,
+  "game_renderer": "NVIDIA A100-SXM4-80GB/PCIe/SSE2",
+  "game_hello": {
+    "audio_schema": 1,
+    "camera_max_degrees_per_second": 90.0,
+    "capture_mode": "color",
+    "chunk": 4,
+    "continuous_pacing": true,
+    "fade_small_edges": false,
+    "first_chunk": 1,
+    "fps": 40,
+    "frame_packets": true,
+    "height": 720,
+    "mouse_input_schema": 2,
+    "prompt_verified": true,
+    "renderer": "NVIDIA A100-SXM4-80GB/PCIe/SSE2",
+    "road_surface_splits": 3,
+    "scene": "ancient-egypt",
+    "schema": 1,
+    "trees": 608,
+    "type": "hello",
+    "width": 1280
+  },
+  "timeline": {
+    "model_load_s": 99.19050822901772,
+    "stream_init_s": 2.5279353170190006,
+    "game_start_s": 8.62734999199165
+  },
+  "frames": 1909,
+  "chunks": 478,
+  "warmup_chunks": 25,
+  "resolution": "864x480 (WxH)",
+  "controller_packets": 7540,
+  "model_fps_upstream_definition": 31.866756297033454,
+  "model_fps_steady": 31.979908645426196,
+  "block_processing_ms_steady": {
+    "n": 453,
+    "mean": 125.07853115997206,
+    "median": 125.8374469471164,
+    "p95": 134.78357496205717,
+    "min": 109.84455200377852,
+    "max": 142.38136599306017
+  },
+  "block_rgb_ready_ms_steady": {
+    "n": 453,
+    "mean": 80.19156357099736,
+    "median": 80.91042499290779,
+    "p95": 89.52977898297831,
+    "min": 65.45113102765754,
+    "max": 99.35177600709721
+  },
+  "block_wait_for_game_ms_steady": {
+    "n": 453,
+    "mean": 6.630274547478821,
+    "median": 2.9390660347416997,
+    "p95": 26.353064982686192,
+    "min": 0.021159998141229153,
+    "max": 39.464381989091635
+  },
+  "block_processing_ms_first_chunks": [
+    143.9,
+    127.1,
+    130.3,
+    129.7,
+    131.1,
+    137.1,
+    135.0,
+    132.3,
+    119.0,
+    132.1,
+    140.4,
+    151.0,
+    141.5,
+    138.4,
+    147.0,
+    136.1,
+    153.1,
+    145.4,
+    143.5,
+    139.6,
+    135.1,
+    123.5,
+    111.6,
+    116.8,
+    118.6
+  ],
+  "cuda_stage_ms_steady": {
+    "background_prepare_tensor_ms": {
+      "n": 453,
+      "mean": 9.990690255981704,
+      "median": 9.12308698752895,
+      "p95": 17.150158004369587,
+      "min": 5.853764014318585,
+      "max": 27.066743990872055
+    },
+    "background_resize_crop_ms": {
+      "n": 453,
+      "mean": 43.65862029266418,
+      "median": 42.589736985974014,
+      "p95": 57.487398968078196,
+      "min": 31.738186080474406,
+      "max": 71.05140894418582
+    },
+    "background_rgba_to_rgb_ms": {
+      "n": 453,
+      "mean": 7.15957506378356,
+      "median": 6.90541707444936,
+      "p95": 9.776287071872503,
+      "min": 4.8929170006886125,
+      "max": 15.81533788703382
+    },
+    "clean_kv": {
+      "n": 453,
+      "mean": 44.73086835848574,
+      "median": 44.420894622802734,
+      "p95": 47.48284912109375,
+      "min": 42.602272033691406,
+      "max": 49.916961669921875
+    },
+    "decode": {
+      "n": 453,
+      "mean": 3.1291217661851287,
+      "median": 3.029792070388794,
+      "p95": 3.731935977935791,
+      "min": 3.016160011291504,
+      "max": 4.1326398849487305
+    },
+    "denoise": {
+      "n": 453,
+      "mean": 46.08890249660736,
+      "median": 45.916927337646484,
+      "p95": 47.615169525146484,
+      "min": 44.606849670410156,
+      "max": 51.30393600463867
+    },
+    "encode": {
+      "n": 453,
+      "mean": 7.186147171929972,
+      "median": 6.7205119132995605,
+      "p95": 10.549247741699219,
+      "min": 4.5946879386901855,
+      "max": 17.24620819091797
+    },
+    "pack_copy": {
+      "n": 453,
+      "mean": 0.40292407825556287,
+      "median": 0.4023999869823456,
+      "p95": 0.40777599811553955,
+      "min": 0.3965120017528534,
+      "max": 0.42550399899482727
+    }
+  },
+  "peak_vram_torch_allocated_gib": 12.726585388183594,
+  "peak_vram_torch_reserved_gib": 13.25,
+  "online_fps": 29.891006143440247,
+  "game_fps_captured": 29.89564788297182,
+  "capture_to_rgb_ms_steady": {
+    "n": 1812,
+    "mean": 156.80714117569457,
+    "median": 158.34699149127118,
+    "p95": 205.03242703853175,
+    "min": 95.91616597026587,
+    "max": 224.25121697597206
+  },
+  "simulation_vs_wall": 0.7455373498348005,
+  "nvidia_smi": {
+    "peak_memory_used_mib": 21187.0,
+    "median_util_pct": 0.0,
+    "median_power_w": 73.0,
+    "max_power_w": 387.96,
+    "median_sm_clock_mhz": 1275.0,
+    "samples": 522,
+    "note": "whole GPU (model and the game's OpenGL context); the GPU lock was held"
+  },
+  "display_queue_max": 2,
+  "display_drops_estimated": 0,
+  "finished": "2026-11-16 23:41:17"
+}

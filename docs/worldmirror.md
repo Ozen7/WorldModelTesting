@@ -79,7 +79,10 @@ Nothing in the HY-World source is edited. The image:
 - uses PyTorch 2.7.1 + CUDA 12.8 with a prebuilt flash-attn 2.8.3 wheel;
 - builds the repo's own gsplat variant (`hyworld2/worldgen/third_party/gsplat_maskgaussian`),
   fetching the GLM headers its missing submodule should provide (the commit upstream
-  gsplat v1.5.3 pins);
+  gsplat v1.5.3 pins), with CUDA kernels for the A100 (8.0), RTX 40 (8.9), H100 (9.0) and
+  RTX 50 (12.0). The last two were added on 2026-11-16 for the study's GPUs (rebuild approved by
+  the user; SLURM job 6942654, 42 min on a CPU node). Every Python package is the same version
+  as before; the previous image (8.0 and 8.9 only) is kept as `worldmirror-2026-11-01.sif`;
 - symlinks `skyseg.onnx` from the weights mount so the app does not download it at run time;
 - adds the `NOTICE` file the HY-World license requires for redistribution.
 

@@ -3,7 +3,8 @@
 Upstream code is not edited: this imports generate_pano as a module, wraps a few methods from
 the outside (model construction, text encoding, each DiT forward, each scheduler step, VAE
 encode/decode, SigLIP2 encoding, checkpoint loading) and samples nvidia-smi every 0.25 s. Every
-probe synchronizes CUDA, which costs a little time per DiT forward. Writes a benchmark JSON.
+probe synchronizes CUDA, which costs a little time per DiT forward. Writes a benchmark JSON, and
+a lossless FFV1 copy (<name>.mkv) of every video upstream saves (after the timing ends).
 
     flock /bigtemp/bmz5ds/gpu.lock apptainer/run_panoworld.sh python - --variant quickstart \
         -- <generate_pano.py arguments> < apptainer/panoworld/profile_generate.py
@@ -182,6 +183,38 @@ def get_checkpoint_path(checkpoint_uri, *a, **kw):
 
 checkpoint_db.get_checkpoint_path = get_checkpoint_path
 
+# ---------------- lossless copies of the videos upstream saves ----------------
+# Upstream writes its videos only as H.264 (lossy), which would add compression flicker to the
+# stability metric (docs/plan.md). The wrapper keeps the exact uint8 frames upstream hands to its
+# encoder (same conversion as save_img_or_video) in memory, and they are written as FFV1
+# (<name>.mkv, RGB, decodes to exactly those pixels) after wall_s is taken, so no timing changes.
+import numpy as np  # noqa: E402
+
+_orig_save = generate_pano.save_img_or_video
+lossless_pending = []
+
+
+def save_img_or_video(sample, save_fp_wo_ext, fps=24, **kw):
+    _orig_save(sample, save_fp_wo_ext, fps=fps, **kw)
+    if isinstance(save_fp_wo_ext, str) and sample.ndim == 4 and sample.shape[1] > 1:
+        x = sample.clamp(0, 1) if torch.is_floating_point(sample) else sample.float().div(255)
+        frames = (x.cpu().float().numpy() * 255).astype(np.uint8).transpose(1, 2, 3, 0)  # T H W C, as upstream
+        lossless_pending.append((save_fp_wo_ext + ".mkv", np.ascontiguousarray(frames), fps))
+
+
+generate_pano.save_img_or_video = save_img_or_video
+
+
+def write_lossless(path, frames, fps):
+    t, h, w, _ = frames.shape
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
+                            "-r", str(fps), "-i", "-", "-c:v", "ffv1", "-level", "3", "-g", "1", "-pix_fmt", "bgr0",
+                            path], stdin=subprocess.PIPE)
+    enc.stdin.write(frames.tobytes())
+    enc.stdin.close()
+    assert enc.wait() == 0, f"ffmpeg failed for {path}"
+
+
 # ---------------- run ----------------
 sys.argv = ["generate_pano.py"] + gen_args
 error = None
@@ -194,6 +227,12 @@ except BaseException as e:  # keep the partial profile (e.g. an OOM)
     traceback.print_exc()
 wall = time.time() - T0
 stop.set()
+lossless_videos = []
+for path, frames, fps in lossless_pending:
+    write_lossless(path, frames, fps)
+    lossless_videos.append({"path": path, "frames": int(frames.shape[0]), "size": [int(frames.shape[2]), int(frames.shape[1])],
+                            "fps": fps})
+del lossless_pending
 
 # ---------------- summarize ----------------
 def per_step(name):
@@ -248,6 +287,7 @@ result = {
     "generate_pano_args": gen_args,
     "error": error,
     "config_only_checkpoints_not_downloaded": config_only_lookups,
+    "lossless_videos": lossless_videos,
     "wall_s": round(wall, 1),
     "wall_s_note": "process wall time from the profiler's start (imports, model loads, both diffusion passes, saving)",
     "phases": phases,

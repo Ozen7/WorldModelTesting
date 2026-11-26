@@ -1,0 +1,420 @@
+{
+ "model": "MoVerse stage III",
+ "variant": "head-taehv",
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "torch": "2.7.1+cu128",
+ "host": "cheetah04",
+ "time": "2026-11-16T23:58:14",
+ "scene": "alcove",
+ "resolution": "832x480",
+ "decoder": "TAEHV (taew2_1.pth)",
+ "settings": {
+  "config": "configs/inference/cond_inference_multi.yaml",
+  "denoising_steps": [
+   1000,
+   800
+  ],
+  "local_attn_size": 6,
+  "memrope": true,
+  "render_fov_deg": 85.0,
+  "dtype": "bfloat16",
+  "seed": 0,
+  "pos_scale": 1.0
+ },
+ "motion": "/phone/a100/alyx-p43-0500/motion.json",
+ "load_s": {
+  "load_model_s": 80.27,
+  "load_scene_s": 0.49,
+  "prompt_encode_s": 9.41
+ },
+ "warmup_chunks": 6,
+ "steps": 18,
+ "frames": 69,
+ "chunk_latency_s": {
+  "median": 0.6186,
+  "p95": 0.6354,
+  "mean": 0.6044,
+  "min": 0.4683,
+  "max": 0.6386
+ },
+ "fps_while_streaming": 6.58,
+ "first_frame_ready_s": 0.318,
+ "last_frame_ready_s": 11.199,
+ "lag_display_minus_head_s": {
+  "median": 1.0442,
+  "p95": 1.1122,
+  "mean": 1.0117,
+  "min": 0.3176,
+  "max": 1.1987
+ },
+ "peak_vram": {
+  "torch_max_allocated_gib": 12.177,
+  "torch_max_reserved_gib": 12.941,
+  "nvidia_smi_max_used_mib": 13821,
+  "startup_and_warmup": {
+   "torch_max_allocated_gib": 13.764,
+   "torch_max_reserved_gib": 14.021,
+   "nvidia_smi_max_used_mib": 14879
+  }
+ },
+ "excluded": "model load, scene load, prompt encoding and the warmup session (before t = 0); JPEG encoding and websocket transfer",
+ "per_step": [
+  {
+   "step": 1,
+   "start_s": 0.0,
+   "done_s": 0.3176,
+   "head_t_s": [
+    0.0
+   ],
+   "frames": 1,
+   "render_ms": 1.09,
+   "vae_enc_ms": 36.87,
+   "dit_ms": 269.06,
+   "vae_dec_ms": 8.89,
+   "server_total_ms": 316.58,
+   "wall_ms": 317.47,
+   "alloc_gib": 10.044,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 2,
+   "start_s": 0.3314,
+   "done_s": 0.7998,
+   "head_t_s": [
+    0.0828,
+    0.1657,
+    0.2485,
+    0.3314
+   ],
+   "frames": 4,
+   "render_ms": 1.76,
+   "vae_enc_ms": 121.57,
+   "dit_ms": 304.89,
+   "vae_dec_ms": 17.55,
+   "server_total_ms": 447.65,
+   "wall_ms": 468.34,
+   "alloc_gib": 10.557,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 3,
+   "start_s": 0.8102,
+   "done_s": 1.3282,
+   "head_t_s": [
+    0.4511,
+    0.5708,
+    0.6905,
+    0.8102
+   ],
+   "frames": 4,
+   "render_ms": 1.71,
+   "vae_enc_ms": 125.27,
+   "dit_ms": 342.39,
+   "vae_dec_ms": 26.01,
+   "server_total_ms": 497.26,
+   "wall_ms": 517.9,
+   "alloc_gib": 10.556,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 4,
+   "start_s": 1.3391,
+   "done_s": 1.8939,
+   "head_t_s": [
+    0.9424,
+    1.0747,
+    1.2069,
+    1.3391
+   ],
+   "frames": 4,
+   "render_ms": 1.73,
+   "vae_enc_ms": 124.21,
+   "dit_ms": 380.04,
+   "vae_dec_ms": 34.61,
+   "server_total_ms": 542.5,
+   "wall_ms": 554.69,
+   "alloc_gib": 10.554,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 5,
+   "start_s": 1.9054,
+   "done_s": 2.5293,
+   "head_t_s": [
+    1.4807,
+    1.6222,
+    1.7638,
+    1.9054
+   ],
+   "frames": 4,
+   "render_ms": 1.71,
+   "vae_enc_ms": 123.36,
+   "dit_ms": 459.48,
+   "vae_dec_ms": 34.49,
+   "server_total_ms": 620.95,
+   "wall_ms": 623.77,
+   "alloc_gib": 10.555,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 6,
+   "start_s": 2.5393,
+   "done_s": 3.1576,
+   "head_t_s": [
+    2.0639,
+    2.2224,
+    2.3808,
+    2.5393
+   ],
+   "frames": 4,
+   "render_ms": 1.91,
+   "vae_enc_ms": 115.67,
+   "dit_ms": 461.26,
+   "vae_dec_ms": 34.53,
+   "server_total_ms": 615.28,
+   "wall_ms": 618.12,
+   "alloc_gib": 10.557,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 7,
+   "start_s": 3.1683,
+   "done_s": 3.7919,
+   "head_t_s": [
+    2.6966,
+    2.8538,
+    3.011,
+    3.1683
+   ],
+   "frames": 4,
+   "render_ms": 1.93,
+   "vae_enc_ms": 115.76,
+   "dit_ms": 461.54,
+   "vae_dec_ms": 34.63,
+   "server_total_ms": 615.74,
+   "wall_ms": 618.57,
+   "alloc_gib": 10.556,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 8,
+   "start_s": 3.8027,
+   "done_s": 4.4414,
+   "head_t_s": [
+    3.3269,
+    3.4855,
+    3.6441,
+    3.8027
+   ],
+   "frames": 4,
+   "render_ms": 1.69,
+   "vae_enc_ms": 115.69,
+   "dit_ms": 460.74,
+   "vae_dec_ms": 34.48,
+   "server_total_ms": 614.46,
+   "wall_ms": 638.56,
+   "alloc_gib": 10.556,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 9,
+   "start_s": 4.4523,
+   "done_s": 5.0787,
+   "head_t_s": [
+    3.9651,
+    4.1275,
+    4.2899,
+    4.4523
+   ],
+   "frames": 4,
+   "render_ms": 1.72,
+   "vae_enc_ms": 115.43,
+   "dit_ms": 460.77,
+   "vae_dec_ms": 34.46,
+   "server_total_ms": 614.62,
+   "wall_ms": 626.23,
+   "alloc_gib": 10.555,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 10,
+   "start_s": 5.0894,
+   "done_s": 5.7076,
+   "head_t_s": [
+    4.6116,
+    4.7708,
+    4.9301,
+    5.0894
+   ],
+   "frames": 4,
+   "render_ms": 1.73,
+   "vae_enc_ms": 115.54,
+   "dit_ms": 461.39,
+   "vae_dec_ms": 34.58,
+   "server_total_ms": 615.14,
+   "wall_ms": 617.95,
+   "alloc_gib": 10.557,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 11,
+   "start_s": 5.724,
+   "done_s": 6.3409,
+   "head_t_s": [
+    5.248,
+    5.4067,
+    5.5653,
+    5.724
+   ],
+   "frames": 4,
+   "render_ms": 1.79,
+   "vae_enc_ms": 114.75,
+   "dit_ms": 461.02,
+   "vae_dec_ms": 34.53,
+   "server_total_ms": 613.97,
+   "wall_ms": 616.8,
+   "alloc_gib": 10.558,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 12,
+   "start_s": 6.3553,
+   "done_s": 6.9841,
+   "head_t_s": [
+    5.8818,
+    6.0397,
+    6.1975,
+    6.3553
+   ],
+   "frames": 4,
+   "render_ms": 1.75,
+   "vae_enc_ms": 114.65,
+   "dit_ms": 460.54,
+   "vae_dec_ms": 34.65,
+   "server_total_ms": 613.48,
+   "wall_ms": 623.69,
+   "alloc_gib": 10.555,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 13,
+   "start_s": 6.9953,
+   "done_s": 7.6302,
+   "head_t_s": [
+    6.5153,
+    6.6753,
+    6.8353,
+    6.9953
+   ],
+   "frames": 4,
+   "render_ms": 1.74,
+   "vae_enc_ms": 114.64,
+   "dit_ms": 461.2,
+   "vae_dec_ms": 34.52,
+   "server_total_ms": 613.98,
+   "wall_ms": 634.52,
+   "alloc_gib": 10.557,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 14,
+   "start_s": 7.6418,
+   "done_s": 8.2672,
+   "head_t_s": [
+    7.1569,
+    7.3185,
+    7.4801,
+    7.6418
+   ],
+   "frames": 4,
+   "render_ms": 1.74,
+   "vae_enc_ms": 114.65,
+   "dit_ms": 460.77,
+   "vae_dec_ms": 34.43,
+   "server_total_ms": 613.49,
+   "wall_ms": 625.28,
+   "alloc_gib": 10.555,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 15,
+   "start_s": 8.2783,
+   "done_s": 8.9008,
+   "head_t_s": [
+    7.8009,
+    7.96,
+    8.1191,
+    8.2783
+   ],
+   "frames": 4,
+   "render_ms": 1.94,
+   "vae_enc_ms": 114.95,
+   "dit_ms": 464.21,
+   "vae_dec_ms": 34.5,
+   "server_total_ms": 617.66,
+   "wall_ms": 622.44,
+   "alloc_gib": 10.558,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 16,
+   "start_s": 8.9122,
+   "done_s": 9.5288,
+   "head_t_s": [
+    8.4368,
+    8.5952,
+    8.7537,
+    8.9122
+   ],
+   "frames": 4,
+   "render_ms": 1.88,
+   "vae_enc_ms": 114.61,
+   "dit_ms": 460.73,
+   "vae_dec_ms": 34.54,
+   "server_total_ms": 613.63,
+   "wall_ms": 616.5,
+   "alloc_gib": 10.556,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 17,
+   "start_s": 9.5407,
+   "done_s": 10.1623,
+   "head_t_s": [
+    9.0694,
+    9.2265,
+    9.3836,
+    9.5407
+   ],
+   "frames": 4,
+   "render_ms": 1.75,
+   "vae_enc_ms": 114.67,
+   "dit_ms": 460.72,
+   "vae_dec_ms": 34.61,
+   "server_total_ms": 613.63,
+   "wall_ms": 616.46,
+   "alloc_gib": 10.556,
+   "reserved_gib": 12.941
+  },
+  {
+   "step": 18,
+   "start_s": 10.1728,
+   "done_s": 10.8075,
+   "head_t_s": [
+    9.6987,
+    9.8567,
+    10.0,
+    10.0
+   ],
+   "frames": 4,
+   "render_ms": 1.82,
+   "vae_enc_ms": 114.71,
+   "dit_ms": 460.79,
+   "vae_dec_ms": 34.5,
+   "server_total_ms": 613.7,
+   "wall_ms": 634.58,
+   "alloc_gib": 10.558,
+   "reserved_gib": 12.941
+  }
+ ]
+}

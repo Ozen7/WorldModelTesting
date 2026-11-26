@@ -1,0 +1,21 @@
+{
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "views": 16,
+  "resolution": [
+    518,
+    350
+  ],
+  "camera_index": 8,
+  "gaussians": 2376557,
+  "motion": "/phone/a100/alyx-p43-0500/motion.json",
+  "frames": 301,
+  "load_s": 78.64,
+  "inference_s": 9.44,
+  "render_ms_median": 3.43,
+  "render_ms_p95": 3.74,
+  "render_ms_max": 10.97,
+  "render_fps_median": 291.9,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peak_vram_gib": 12.16,
+  "enable_bf16": false
+}
