@@ -13,7 +13,7 @@
 set -euo pipefail
 . "$(dirname "$0")/paths.sh"
 
-service=${1:?usage: apptainer/run.sh <worldmirror|matrix-game-2> [command…]}
+service=${1:?usage: apptainer/run.sh <worldmirror|matrix-game-2|postproc> [command…]}
 shift
 sif=$SIF_DIR/$service.sif
 out=$repo/outputs
@@ -32,7 +32,12 @@ case $service in
     # Apptainer shares the host's network, so listen on localhost only and tunnel with ssh -L.
     default=(python -m hyworld2.worldrecon.gradio_app --pretrained_model_name_or_path /weights/HY-World-2.0
              --host 127.0.0.1 --port 8081) ;;
-  *) echo "unknown service '$service' (worldmirror or matrix-game-2)" >&2; exit 1 ;;
+  postproc)
+    # Real-ESRGAN + RIFE (docs/plan.md, upscaling/interpolation); large outputs go to /bigtemp at /pp.
+    mkdir -p "$DATA_DIR/postproc"
+    binds=("$WEIGHTS_DIR/postproc:/weights/postproc:ro" "$DATA_DIR/postproc:/pp")
+    default=(python --version) ;;
+  *) echo "unknown service '$service' (worldmirror, matrix-game-2 or postproc)" >&2; exit 1 ;;
 esac
 binds+=("$out/phone:/phone" "$DATASETS_DIR:/datasets:ro" "$TMP_DIR:/tmp")
 

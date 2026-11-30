@@ -3,7 +3,11 @@
 The scene is reconstructed once from --views frames of --scene (default: the bundled
 Messy_Room sequence). The camera then stays at one of the input cameras (default: the
 middle one) and turns by the yaw and pitch in motion.json (from headset_to_actions.py),
-rendering one Gaussian-splat frame per motion sample. Frames are rendered one at a time,
+rendering one Gaussian-splat frame per motion sample. With --use-position it also moves by the
+trace's pos_m (head position plus any walk, [right, up, forward] of the start heading = the
+reference camera's right, -down and forward axes) times --pos-scale scene units per metre (1.0,
+as MoVerse's headless.py; the reconstruction's scale is not known to be metric, so timing.json
+records the reference view's median depth in scene units to judge it). Frames are rendered one at a time,
 as a viewer would, so the per-frame time is the latency to show a new head pose.
 
 Writes to --out: look_around.mp4, look_around_depth.mp4, timing.json, and for the stability
@@ -19,7 +23,11 @@ Run from docker/:
 import argparse
 import json
 import math
+import os
+import queue
+import struct
 import subprocess
+import threading
 import time
 from glob import glob
 from pathlib import Path
@@ -38,6 +46,11 @@ p.add_argument("--target-size", type=int, default=518)
 p.add_argument("--camera", type=int, default=-1, help="input camera to stand at (default: the middle one)")
 p.add_argument("--weights", default="/weights/HY-World-2.0")
 p.add_argument("--bf16", action="store_true", help="enable_bf16=True (not upstream's default)")
+p.add_argument("--use-position", action="store_true", help="move the camera by the trace's pos_m (default: rotation only)")
+p.add_argument("--pos-scale", type=float, default=1.0, help="scene units per metre of pos_m")
+p.add_argument("--realtime", action="store_true", help="render each view at its trace time (live viewer pacing)")
+p.add_argument("--emit", help="also hand every view to the post-processing on this GPU through this FIFO "
+                              "(implies --realtime)")
 args = p.parse_args()
 torch.set_grad_enabled(False)
 out = Path(args.out)
@@ -47,6 +60,41 @@ out.mkdir(parents=True, exist_ok=True)
 def sync():
     torch.cuda.synchronize()
     return time.perf_counter()
+
+
+class Emitter(threading.Thread):
+    """--emit: frames to the post-processing running on the same GPU (apptainer/postproc/postprocess.py
+    --source fifo:<path>; docs/plan.md). Opening the FIFO waits until the post-processing has loaded
+    and warmed up. One JSON header line (t0 = head time 0 on the monotonic clock, which both
+    processes share), then per frame "<idd" (index, head time, ready time, both on the head clock)
+    and the RGB bytes. Written from this thread, so the model's loop never waits on it."""
+    def __init__(self, path, meta):
+        super().__init__(daemon=True)
+        self.q, self.meta, self.n = queue.Queue(), meta, 0
+        self.f = open(path, "wb")
+        self.start()
+
+    def begin(self, t0):
+        self.q.put(("meta", t0))
+
+    def put(self, frames_u8, head_ts, ready_t):
+        self.q.put(("frames", frames_u8, head_ts, ready_t))
+
+    def close(self):
+        self.q.put(None)
+        self.join()
+
+    def run(self):
+        while (item := self.q.get()) is not None:
+            if item[0] == "meta":
+                self.f.write((json.dumps(dict(self.meta, t0=item[1])) + "\n").encode())
+            else:
+                for a, ht in zip(item[1], item[2]):
+                    self.f.write(struct.pack("<idd", self.n, float(ht), float(item[3])))
+                    self.f.write(np.ascontiguousarray(a, dtype=np.uint8).tobytes())
+                    self.n += 1
+            self.f.flush()
+        self.f.close()
 
 
 frames = sorted(glob(f"{args.scene}/*.png") + glob(f"{args.scene}/*.jpg"))
@@ -79,15 +127,16 @@ def rodrigues(axis, angle):
     return torch.eye(3, device=axis.device) + math.sin(angle) * Kx + (1 - math.cos(angle)) * Kx @ Kx
 
 
-def pose(yaw_deg, pitch_deg):
-    """Reference camera turned right by yaw (about its own down axis) and up by pitch.
-    Camera axes are OpenCV: x right, y down, z forward."""
+def pose(yaw_deg, pitch_deg, pos_m=(0.0, 0.0, 0.0)):
+    """Reference camera turned right by yaw (about its own down axis) and up by pitch, moved by
+    pos_m = [right, up, forward] metres. Camera axes are OpenCV: x right, y down, z forward."""
     R_ref = c2w_ref[:3, :3]
     a = math.radians(pitch_deg)
     pitch_up = torch.tensor([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]],
                             device=R_ref.device)
     m = c2w_ref.clone()
     m[:3, :3] = rodrigues(R_ref[:, 1], math.radians(yaw_deg)) @ R_ref @ pitch_up
+    m[:3, 3] = c2w_ref[:3, 3] + args.pos_scale * (pos_m[0] * R_ref[:, 0] - pos_m[1] * R_ref[:, 1] + pos_m[2] * R_ref[:, 2])
     return m
 
 
@@ -98,6 +147,9 @@ assert (pose(10, 0)[:3, 2] - f_ref) @ right_ref > 0 and (pose(0, 10)[:3, 2] - f_
 motion = json.load(open(args.motion))
 yaws = motion["yaw_deg"]
 pitches = [v - motion["pitch_deg"][0] for v in motion["pitch_deg"]]   # start level with the camera
+zero = [[0.0, 0.0, 0.0]] * len(yaws)
+positions = motion["pos_m"] if args.use_position else zero
+assert len(positions) == len(yaws)
 
 
 def render(m):
@@ -109,13 +161,29 @@ def render(m):
 
 for _ in range(3):                                   # warm-up
     render(pose(0, 0))
+realtime = args.realtime or bool(args.emit)
+em = Emitter(args.emit, {"model": "worldmirror", "mode": "pre-generated", "native_fps": motion["fps"],
+                         "width": int(W), "height": int(H),
+                         "trace": os.path.basename(os.path.dirname(os.path.abspath(args.motion))),
+                         "config": os.environ.get("CONFIG", "")}) if args.emit else None
+clock0 = time.perf_counter() + 1.0 if realtime else None   # head time 0, one second from now
+if em:
+    em.begin(clock0)
 rgb_frames, depth_frames, ms = [], [], []
-for yaw, pitch in zip(yaws, pitches):
+for t_head, yaw, pitch, pos_m in zip(motion["t"], yaws, pitches, positions):
+    if realtime:
+        wait = clock0 + t_head - time.perf_counter()
+        if wait > 0:
+            time.sleep(wait)
     t = sync()
-    rgb, depth = render(pose(yaw, pitch))
+    rgb, depth = render(pose(yaw, pitch, pos_m))
     ms.append((sync() - t) * 1000)
     rgb_frames.append((rgb.clamp(0, 1) * 255).to(torch.uint8).cpu().numpy())
+    if em:
+        em.put([rgb_frames[-1]], [t_head], time.perf_counter() - clock0)
     depth_frames.append(depth.cpu().numpy())
+if em:
+    em.close()
 
 
 def write(frames_u8, path):
@@ -151,10 +219,12 @@ proc.stdin.close()
 assert proc.wait() == 0, "ffmpeg failed"
 json.dump({"video": "lossless.mkv", "size": [int(W), int(H)], "native_size": [int(W), int(H)], "fps": motion["fps"],
            "notes": "Gaussian scene rendered at each trace pose (rotation about input camera "
-                    f"{cam}; head position not applied); t = trace time, ready_s = t + render time",
+                    f"{cam}; " + (f"moved by pos_m x {args.pos_scale} scene units per metre" if args.use_position
+                                 else "head position not applied") + "); t = trace time, ready_s = t + render time",
            "frames": [{"t": round(t, 4), "ready_s": round(t + m / 1000, 4),
-                       "pose": {"yaw_deg": round(y, 3), "pitch_deg": round(pi, 3)}}
-                      for t, m, y, pi in zip(motion["t"], ms, yaws, pitches)]},
+                       "pose": {"yaw_deg": round(y, 3), "pitch_deg": round(pi, 3),
+                                **({"pos_m": [round(v, 4) for v in pm]} if args.use_position else {})}}
+                      for t, m, y, pi, pm in zip(motion["t"], ms, yaws, pitches, positions)]},
           open(out / "lossless.json", "w"), indent=1)
 
 ms = np.array(ms)
@@ -164,6 +234,10 @@ timing = {"scene": args.scene, "views": S, "resolution": [int(W), int(H)], "came
           "render_ms_median": round(float(np.median(ms)), 2), "render_ms_p95": round(float(np.percentile(ms, 95)), 2),
           "render_ms_max": round(float(ms.max()), 2), "render_fps_median": round(float(1000 / np.median(ms)), 1),
           "gpu": torch.cuda.get_device_name(0), "peak_vram_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
-          "enable_bf16": args.bf16}
+          "enable_bf16": args.bf16, "use_position": args.use_position, "pos_scale": args.pos_scale,
+          "realtime": realtime, "emit": args.emit,
+          "reference_median_depth_scene_units": round(float(np.median(depth_frames[0][depth_frames[0] > 0])), 3),
+          "input_camera_spread_scene_units": round(float(torch.linalg.norm(
+              predictions["camera_poses"][0, :, :3, 3].float() - c2w_ref[:3, 3], dim=-1).max()), 3)}
 json.dump(timing, open(out / "timing.json", "w"), indent=2)
 print(json.dumps(timing, indent=2))

@@ -1,0 +1,426 @@
+{
+ "model": "panoworld",
+ "config": "A100-40GB",
+ "run": "panoworld-6942866",
+ "job": "6942866",
+ "trace": "alyx-p43-0500",
+ "view_ms": {
+  "median": 0.389,
+  "p95": 0.5336,
+  "device": "GPU"
+ },
+ "view_note": "re-timed on the GPU (apptainer/panoworld/views_gpu.py); the CPU times are discarded",
+ "generation_s": 674.1,
+ "generation_note": "process wall time 1146.2 s minus 68.1 s of start-up before the first model load and 404.0 s of model loading (incl. SigLIP2 load+encode)",
+ "peak_torch_gib": 32.44,
+ "peak_torch_source": "max over the generation phases and model loads",
+ "mode": "pre-generated",
+ "frames": 301,
+ "latency_note": "head input to image output = the view's compute time (one view per head pose)",
+ "display_10hz": [
+  {
+   "t": 0.0,
+   "index": 0
+  },
+  {
+   "t": 0.1,
+   "index": 3
+  },
+  {
+   "t": 0.2,
+   "index": 6
+  },
+  {
+   "t": 0.3,
+   "index": 9
+  },
+  {
+   "t": 0.4,
+   "index": 12
+  },
+  {
+   "t": 0.5,
+   "index": 15
+  },
+  {
+   "t": 0.6,
+   "index": 18
+  },
+  {
+   "t": 0.7,
+   "index": 21
+  },
+  {
+   "t": 0.8,
+   "index": 24
+  },
+  {
+   "t": 0.9,
+   "index": 27
+  },
+  {
+   "t": 1.0,
+   "index": 30
+  },
+  {
+   "t": 1.1,
+   "index": 33
+  },
+  {
+   "t": 1.2,
+   "index": 36
+  },
+  {
+   "t": 1.3,
+   "index": 39
+  },
+  {
+   "t": 1.4,
+   "index": 42
+  },
+  {
+   "t": 1.5,
+   "index": 45
+  },
+  {
+   "t": 1.6,
+   "index": 48
+  },
+  {
+   "t": 1.7,
+   "index": 51
+  },
+  {
+   "t": 1.8,
+   "index": 54
+  },
+  {
+   "t": 1.9,
+   "index": 57
+  },
+  {
+   "t": 2.0,
+   "index": 60
+  },
+  {
+   "t": 2.1,
+   "index": 63
+  },
+  {
+   "t": 2.2,
+   "index": 66
+  },
+  {
+   "t": 2.3,
+   "index": 69
+  },
+  {
+   "t": 2.4,
+   "index": 72
+  },
+  {
+   "t": 2.5,
+   "index": 75
+  },
+  {
+   "t": 2.6,
+   "index": 78
+  },
+  {
+   "t": 2.7,
+   "index": 81
+  },
+  {
+   "t": 2.8,
+   "index": 84
+  },
+  {
+   "t": 2.9,
+   "index": 87
+  },
+  {
+   "t": 3.0,
+   "index": 90
+  },
+  {
+   "t": 3.1,
+   "index": 93
+  },
+  {
+   "t": 3.2,
+   "index": 96
+  },
+  {
+   "t": 3.3,
+   "index": 99
+  },
+  {
+   "t": 3.4,
+   "index": 102
+  },
+  {
+   "t": 3.5,
+   "index": 105
+  },
+  {
+   "t": 3.6,
+   "index": 108
+  },
+  {
+   "t": 3.7,
+   "index": 111
+  },
+  {
+   "t": 3.8,
+   "index": 114
+  },
+  {
+   "t": 3.9,
+   "index": 117
+  },
+  {
+   "t": 4.0,
+   "index": 120
+  },
+  {
+   "t": 4.1,
+   "index": 123
+  },
+  {
+   "t": 4.2,
+   "index": 126
+  },
+  {
+   "t": 4.3,
+   "index": 129
+  },
+  {
+   "t": 4.4,
+   "index": 132
+  },
+  {
+   "t": 4.5,
+   "index": 135
+  },
+  {
+   "t": 4.6,
+   "index": 138
+  },
+  {
+   "t": 4.7,
+   "index": 141
+  },
+  {
+   "t": 4.8,
+   "index": 144
+  },
+  {
+   "t": 4.9,
+   "index": 147
+  },
+  {
+   "t": 5.0,
+   "index": 150
+  },
+  {
+   "t": 5.1,
+   "index": 153
+  },
+  {
+   "t": 5.2,
+   "index": 156
+  },
+  {
+   "t": 5.3,
+   "index": 159
+  },
+  {
+   "t": 5.4,
+   "index": 162
+  },
+  {
+   "t": 5.5,
+   "index": 165
+  },
+  {
+   "t": 5.6,
+   "index": 168
+  },
+  {
+   "t": 5.7,
+   "index": 171
+  },
+  {
+   "t": 5.8,
+   "index": 174
+  },
+  {
+   "t": 5.9,
+   "index": 177
+  },
+  {
+   "t": 6.0,
+   "index": 180
+  },
+  {
+   "t": 6.1,
+   "index": 183
+  },
+  {
+   "t": 6.2,
+   "index": 186
+  },
+  {
+   "t": 6.3,
+   "index": 189
+  },
+  {
+   "t": 6.4,
+   "index": 192
+  },
+  {
+   "t": 6.5,
+   "index": 195
+  },
+  {
+   "t": 6.6,
+   "index": 198
+  },
+  {
+   "t": 6.7,
+   "index": 201
+  },
+  {
+   "t": 6.8,
+   "index": 204
+  },
+  {
+   "t": 6.9,
+   "index": 207
+  },
+  {
+   "t": 7.0,
+   "index": 210
+  },
+  {
+   "t": 7.1,
+   "index": 213
+  },
+  {
+   "t": 7.2,
+   "index": 216
+  },
+  {
+   "t": 7.3,
+   "index": 219
+  },
+  {
+   "t": 7.4,
+   "index": 222
+  },
+  {
+   "t": 7.5,
+   "index": 225
+  },
+  {
+   "t": 7.6,
+   "index": 228
+  },
+  {
+   "t": 7.7,
+   "index": 231
+  },
+  {
+   "t": 7.8,
+   "index": 234
+  },
+  {
+   "t": 7.9,
+   "index": 237
+  },
+  {
+   "t": 8.0,
+   "index": 240
+  },
+  {
+   "t": 8.1,
+   "index": 243
+  },
+  {
+   "t": 8.2,
+   "index": 246
+  },
+  {
+   "t": 8.3,
+   "index": 249
+  },
+  {
+   "t": 8.4,
+   "index": 252
+  },
+  {
+   "t": 8.5,
+   "index": 255
+  },
+  {
+   "t": 8.6,
+   "index": 258
+  },
+  {
+   "t": 8.7,
+   "index": 261
+  },
+  {
+   "t": 8.8,
+   "index": 264
+  },
+  {
+   "t": 8.9,
+   "index": 267
+  },
+  {
+   "t": 9.0,
+   "index": 270
+  },
+  {
+   "t": 9.1,
+   "index": 273
+  },
+  {
+   "t": 9.2,
+   "index": 276
+  },
+  {
+   "t": 9.3,
+   "index": 279
+  },
+  {
+   "t": 9.4,
+   "index": 282
+  },
+  {
+   "t": 9.5,
+   "index": 285
+  },
+  {
+   "t": 9.6,
+   "index": 288
+  },
+  {
+   "t": 9.7,
+   "index": 291
+  },
+  {
+   "t": 9.8,
+   "index": 294
+  },
+  {
+   "t": 9.9,
+   "index": 297
+  },
+  {
+   "t": 10.0,
+   "index": 300
+  }
+ ]
+}

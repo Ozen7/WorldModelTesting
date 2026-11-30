@@ -1,0 +1,35 @@
+{
+  "panorama": "/phone/runs/H100-NVL/hyworld-pano-alyx-p43-0602-30s-7031998/hyworld-qwen/panorama.png",
+  "panorama_size": [
+    1920,
+    960
+  ],
+  "view_size": [
+    640,
+    480
+  ],
+  "hfov_deg": 90.0,
+  "vfov_deg": 73.7,
+  "dof": 3,
+  "motion": "/phone/alyx-p43-0602-30s/motion.json",
+  "frames": 901,
+  "gpu": "NVIDIA H100 NVL",
+  "render_gpu_ms": {
+    "median": 0.342,
+    "p95": 0.378,
+    "max": 0.754
+  },
+  "render_gpu_incl_readback_ms": {
+    "median": 0.465,
+    "p95": 0.503,
+    "max": 24.403
+  },
+  "render_cpu_opencv_ms": {
+    "median": 7.428,
+    "p95": 8.08,
+    "max": 12.496
+  },
+  "cpu_threads": 8,
+  "gpu_vs_cpu_mean_abs_diff_u8": 0.05,
+  "peak_vram_gib": 0.073
+}

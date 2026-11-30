@@ -1,0 +1,64 @@
+{
+ "label": "moverse-6942753 on screen every 0.1 s",
+ "frames": 109,
+ "pairs": 108,
+ "native_resolution": [
+  [
+   832,
+   480
+  ]
+ ],
+ "eval_resolution": [
+  887,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000007,
+ "duration_s": 10.8,
+ "warp_error": {
+  "mean": 0.011689708126488566,
+  "median": 0.00010211307145291035,
+  "p95": 0.05088597640961487,
+  "n": 108
+ },
+ "occluded_fraction": {
+  "mean": 0.0616905581328124,
+  "median": 0.0,
+  "p95": 0.6223291382193525,
+  "n": 108
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.025199136209536205,
+  "median": 0.004229935817420483,
+  "p95": 0.1476371929049489,
+  "n": 108
+ },
+ "masked_fraction": {
+  "mean": 0.07962523797314086,
+  "median": 0.004229935879368707,
+  "p95": 0.703170910548193,
+  "n": 108
+ },
+ "warp_error_unmasked": {
+  "mean": 0.012503413316564656,
+  "median": 0.00010211307145291035,
+  "p95": 0.06797443215994341,
+  "n": 108
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/RTX-5080/moverse-6942753/moverse/display10hz/lossless.mkv",
+  "poses": "/phone/runs/RTX-5080/moverse-6942753/moverse/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "Quadro RTX 4000",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 37.8
+}

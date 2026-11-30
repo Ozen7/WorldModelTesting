@@ -1,0 +1,64 @@
+{
+ "label": "moverse-alyx-p43-0602-30s-7006793 on screen every 0.1 s",
+ "frames": 308,
+ "pairs": 307,
+ "native_resolution": [
+  [
+   832,
+   480
+  ]
+ ],
+ "eval_resolution": [
+  887,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000014,
+ "duration_s": 30.7,
+ "warp_error": {
+  "mean": 0.032760282228550465,
+  "median": 0.035124108207146364,
+  "p95": 0.07741797130423869,
+  "n": 307
+ },
+ "occluded_fraction": {
+  "mean": 0.2140817385210871,
+  "median": 0.17292311787605286,
+  "p95": 0.7395055055618286,
+  "n": 307
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.058885745153571284,
+  "median": 0.038536231964826584,
+  "p95": 0.19365794360637664,
+  "n": 307
+ },
+ "masked_fraction": {
+  "mean": 0.2481313235263065,
+  "median": 0.21469181581172492,
+  "p95": 0.7433270064120631,
+  "n": 307
+ },
+ "warp_error_unmasked": {
+  "mean": 0.033523679338125056,
+  "median": 0.03335796098825164,
+  "p95": 0.0869206922474903,
+  "n": 307
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/H100-NVL/moverse-alyx-p43-0602-30s-7006793/moverse/display10hz/lossless.mkv",
+  "poses": "/phone/runs/H100-NVL/moverse-alyx-p43-0602-30s-7006793/moverse/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA A16",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 180.0
+}

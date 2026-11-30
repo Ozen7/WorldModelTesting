@@ -1,0 +1,64 @@
+{
+ "label": "matrix-game-2 H100-NVL (NVIDIA H100 NVL) job 7031992",
+ "frames": 117,
+ "pairs": 116,
+ "native_resolution": [
+  [
+   640,
+   352
+  ]
+ ],
+ "eval_resolution": [
+  931,
+  512
+ ],
+ "frame_rate_hz": 12.004801920768253,
+ "duration_s": 9.6667,
+ "warp_error": {
+  "mean": 0.032636013145940716,
+  "median": 0.03310068596040343,
+  "p95": 0.05367528620250277,
+  "n": 116
+ },
+ "occluded_fraction": {
+  "mean": 0.017008478923751933,
+  "median": 0.013321529608219862,
+  "p95": 0.03785884380340576,
+  "n": 116
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.019855788752340293,
+  "median": 0.017856094054877758,
+  "p95": 0.03636882547289133,
+  "n": 116
+ },
+ "masked_fraction": {
+  "mean": 0.02705959595725767,
+  "median": 0.02462385036251341,
+  "p95": 0.04571644652926962,
+  "n": 116
+ },
+ "warp_error_unmasked": {
+  "mean": 0.03343319396225642,
+  "median": 0.03381255733495171,
+  "p95": 0.054857885256548444,
+  "n": 116
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/H100-NVL/matrix-game-2-7031992/matrix-game-2/lossless.mkv",
+  "poses": "/phone/runs/H100-NVL/matrix-game-2-7031992/matrix-game-2/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA H100 NVL",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 7.0
+}

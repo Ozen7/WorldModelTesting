@@ -1,0 +1,64 @@
+{
+ "label": "panoworld-6942867 on screen every 0.1 s",
+ "frames": 101,
+ "pairs": 100,
+ "native_resolution": [
+  [
+   854,
+   480
+  ]
+ ],
+ "eval_resolution": [
+  911,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000002,
+ "duration_s": 10.0,
+ "warp_error": {
+  "mean": 0.0085250058717003,
+  "median": 0.007623677193539777,
+  "p95": 0.014662364717138018,
+  "n": 100
+ },
+ "occluded_fraction": {
+  "mean": 0.018658818771309597,
+  "median": 0.0032941565150395036,
+  "p95": 0.09467682205140579,
+  "n": 100
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.05519053235184401,
+  "median": 0.020150847733020782,
+  "p95": 0.23643768206238738,
+  "n": 100
+ },
+ "masked_fraction": {
+  "mean": 0.061197066239023046,
+  "median": 0.029285083356202002,
+  "p95": 0.24558295743002195,
+  "n": 100
+ },
+ "warp_error_unmasked": {
+  "mean": 0.008939529897583884,
+  "median": 0.008163346925013557,
+  "p95": 0.017123738180399094,
+  "n": 100
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/A100-80GB/panoworld-6942867/panoworld/display10hz/lossless.mkv",
+  "poses": "/phone/runs/A100-80GB/panoworld-6942867/panoworld/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "Quadro RTX 4000",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 36.1
+}

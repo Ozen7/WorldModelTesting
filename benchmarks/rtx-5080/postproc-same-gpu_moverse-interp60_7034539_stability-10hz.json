@@ -1,0 +1,64 @@
+{
+ "label": "moverse interp60 same GPU (NVIDIA GeForce RTX 5080), on screen every 0.1 s",
+ "frames": 124,
+ "pairs": 123,
+ "native_resolution": [
+  [
+   832,
+   480
+  ]
+ ],
+ "eval_resolution": [
+  887,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000036,
+ "duration_s": 12.3,
+ "warp_error": {
+  "mean": 0.012922480188773107,
+  "median": 0.009988637678816402,
+  "p95": 0.03334428196419763,
+  "n": 123
+ },
+ "occluded_fraction": {
+  "mean": 0.03402502170262401,
+  "median": 0.0039040478877723217,
+  "p95": 0.2648545175790786,
+  "n": 123
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.014099910868543798,
+  "median": 0.008301331661641598,
+  "p95": 0.045358296856284126,
+  "n": 123
+ },
+ "masked_fraction": {
+  "mean": 0.04563523349350602,
+  "median": 0.01781593503382184,
+  "p95": 0.2695112123027056,
+  "n": 123
+ },
+ "warp_error_unmasked": {
+  "mean": 0.013297167457834444,
+  "median": 0.009987398206793296,
+  "p95": 0.036749556797859566,
+  "n": 123
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/pp/RTX-5080/postproc-live-7034539/moverse/interp60/display10hz/lossless.mkv",
+  "poses": "/pp/RTX-5080/postproc-live-7034539/moverse/interp60/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.10.18",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 13.1
+}

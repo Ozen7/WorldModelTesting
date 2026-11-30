@@ -94,7 +94,7 @@ first 25 left out as warm-up):
 | ... of which DiT denoise / clean KV update / TAEHV encode / decode (CUDA time) | 45.6 / 44.3 / 5.8 / 3.0 ms |
 | End-to-end online rate (game frames in → frames out) | 29.9 fps; the game ran at 75% of wall-clock speed because the model could not keep up with 40 fps capture |
 | Game capture → decoded RGB, median (p95) | 148 ms (187 ms) |
-| Peak GPU memory | 12.7 GiB allocated (13.3 reserved) while streaming, 20.1 GiB while loading; 21.2 GB for the whole GPU incl. the game's OpenGL context |
+| Peak GPU memory | 12.7 GiB allocated (13.3 reserved) while streaming, 20.1 GiB while loading; 20.7 GiB for the whole GPU incl. the game's OpenGL context |
 | Startup (T5 encode + DiT load from `/bigtemp`, stream init, game start) | 97 + 3 + 8 s |
 
 The peak of 21 GB means the 40 GB A100 should fit it; not tried yet.

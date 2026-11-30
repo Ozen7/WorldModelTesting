@@ -4,11 +4,14 @@ Reads one Who Is Alyx recording (vr-controllers.csv: OpenVR tracking of an HTC V
 ~96 Hz; headset orientation as quaternion hmd_rot_w/x/y/z, position hmd_pos_x/y/z in cm;
 world X right, Y up; the headset looks down its local -Z) and takes one window of it. Head
 rotation becomes the mouse. With --move head, the head's physical movement (leaning,
-stepping) also becomes W/S/A/D.
+stepping) also becomes W/S/A/D. With --walk random, a synthetic walk (the recording has none:
+the players moved by teleport) is added on top of the real head: see "Walk" below.
 
 Writes to --out (default /phone/<name>):
   motion.json               yaw and pitch at 30 Hz from the window start (yaw + = turned
-                            right, pitch + = looked up), for worldmirror_look_around.py
+                            right, pitch + = looked up), for worldmirror_look_around.py; pos_m
+                            (head position, plus the walk with --walk); with --walk also walk
+                            (per sample [right, forward] key axes in -1..1) and walk_segments
   matrix-game/actions.json  one mouse [pitch, yaw] per Matrix-Game frame, grouped by step,
                             and one [W, S, A, D] per frame with --move head (else keys off)
   capture.json              source, window and summary
@@ -32,6 +35,15 @@ velocity is per generated frame (displacement between the head times of consecut
 times 12), so it stays right under dilation. --key-mode fraction sends the values as they are;
 pwm sends full presses on that share of frames (sigma-delta), like the on/off key states
 logged from games for its training data.
+
+Walk (--walk random): moves, stops, moves. Starting with a stop, the walk alternates stops
+(--walk-stop seconds, uniform) and moves (--walk-move seconds) in one of 8 directions relative
+to where the head faces (forward, back, left, right, diagonals; the first four moves are the
+four main directions in a seeded random order, so every window has them all), at --walk-speed
+with --walk-ramp second ramps at both ends. Seeded (--walk-seed): the same trace for every
+model. The key axes (diagonal = both keys) go to Matrix-Game (--move walk: W/S/A/D;
+Matrix-Game 4.0 reads them from motion.json); the walked path, integrated with the head's
+heading at each moment, is added to pos_m for the models that take a position.
 
 Run from docker/:
   docker compose run --rm -T -v E:/datasets:/datasets:ro worldmirror python - \
@@ -67,16 +79,27 @@ p.add_argument("--both-axes-down", action="store_true",
 p.add_argument("--max-dilation", type=float, default=1.0,
                help="let generated time run up to this many times slower than head time while the head "
                     "moves faster than the caps allow (1 = real time, the camera lags instead)")
-p.add_argument("--move", choices=["off", "head"], default="off",
-               help="head: W/S/A/D from the head's physical movement (off: rotation only)")
+p.add_argument("--move", choices=["off", "head", "walk"], default="off",
+               help="head: W/S/A/D from the head's physical movement; walk: from --walk (off: rotation only)")
+p.add_argument("--walk", choices=["off", "random"], default="off",
+               help="random: add a seeded move/stop walk to the trace (see the docstring)")
+p.add_argument("--walk-seed", type=int, default=0)
+p.add_argument("--walk-move", type=float, nargs=2, default=(1.0, 3.0), metavar=("MIN", "MAX"),
+               help="length of each move in seconds")
+p.add_argument("--walk-stop", type=float, nargs=2, default=(0.5, 2.0), metavar=("MIN", "MAX"),
+               help="length of each stop in seconds")
+p.add_argument("--walk-ramp", type=float, default=0.3, help="seconds to reach full speed and to stop")
 p.add_argument("--walk-speed", type=float, default=1.4,
-               help="head speed in m/s that maps to a full key press (1.4 = walking pace)")
+               help="speed in m/s of a full key press (1.4 = walking pace): --move head divides the head's "
+                    "speed by it; --walk moves at it")
 p.add_argument("--move-deadzone", type=float, default=0.05, help="head speeds below this (m/s) send no keys")
 p.add_argument("--neck-forward", type=float, default=0.08, help="neck model: headset in front of the neck pivot (m)")
 p.add_argument("--neck-up", type=float, default=0.075, help="neck model: headset above the neck pivot (m)")
 p.add_argument("--key-mode", choices=["fraction", "pwm"], default="fraction",
                help="fractional key values, or full presses for that share of frames")
 args = p.parse_args()
+if args.move == "walk" and args.walk == "off":
+    p.error("--move walk needs --walk")
 
 MG_FPS = 12
 TRACE_FPS = 30
@@ -137,12 +160,54 @@ out = Path(args.out or f"/phone/{args.name}")
 (out / "matrix-game").mkdir(parents=True, exist_ok=True)
 d0 = pos - pos[i0]                                              # head position in the start heading's axes
 pos_start = np.stack([d0 @ r0, d0 @ up, d0 @ f0], 1)             # [right, up, forward] in m
-json.dump({"fps": TRACE_FPS, "t": ts.round(4).tolist(), "yaw_deg": yaw_s.round(3).tolist(),
-           "pitch_deg": pitch_s.round(3).tolist(),
-           "pos_m": np.stack([np.interp(ts, rel, pos_start[:, k]) for k in range(3)], 1).round(4).tolist(),
-           "note": "yaw relative to the window start, + = right; pitch from level, + = up; pos_m: head "
-                   "position from the window start in the start heading's [right, up, forward], metres"},
-          open(out / "motion.json", "w"))
+fh_u = fh / np.linalg.norm(fh, axis=1, keepdims=True)           # horizontal facing and right, per sample
+rh_u = right - np.outer(right @ up, up)
+rh_u /= np.linalg.norm(rh_u, axis=1, keepdims=True)
+
+DIRS = {"forward": (0, 1), "back": (0, -1), "left": (-1, 0), "right": (1, 0), "forward-left": (-1, 1),
+        "forward-right": (1, 1), "back-left": (-1, -1), "back-right": (1, -1)}     # key axes [right, forward]
+walk_segments, walk_axes, walked = [], np.zeros((len(t), 2)), np.zeros((len(t), 3))
+if args.walk == "random":
+    rng = np.random.default_rng(args.walk_seed)
+    first = [str(d) for d in rng.permutation(["forward", "back", "left", "right"])]
+    names = list(DIRS)
+    tw = float(rng.uniform(*args.walk_stop))                          # a stop first
+    while tw < args.seconds:
+        d = first.pop(0) if first else names[int(rng.integers(len(names)))]
+        t1 = min(tw + float(rng.uniform(*args.walk_move)), args.seconds)
+        walk_segments.append({"direction": d, "t0": round(tw, 3), "t1": round(t1, 3)})
+        tw = t1 + float(rng.uniform(*args.walk_stop))
+    if first:
+        raise SystemExit(f"the window is too short for a move in every direction ({len(walk_segments)} moves)")
+    for sg in walk_segments:
+        r = max(min(args.walk_ramp, (sg["t1"] - sg["t0"]) / 2), 1e-3)
+        env = np.clip(np.minimum(rel - sg["t0"], sg["t1"] - rel) / r, 0, 1)
+        env = env * env * (3 - 2 * env)                               # smooth start and stop
+        walk_axes += env[:, None] * np.array(DIRS[sg["direction"]], float)
+    # the walked path: key axes as a direction relative to where the head faces at that moment,
+    # at --walk-speed (diagonals not faster), integrated over the window
+    mag = np.abs(walk_axes).max(1, keepdims=True)
+    unit = walk_axes / np.maximum(np.linalg.norm(walk_axes, axis=1, keepdims=True), 1e-9)
+    vel = args.walk_speed * mag * (unit[:, :1] * rh_u + unit[:, 1:] * fh_u)            # m/s, world
+    vel[rel < 0] = 0.0
+    walked = np.concatenate([[np.zeros(3)], np.cumsum((vel[1:] + vel[:-1]) / 2 * np.diff(t)[:, None], 0)])
+    walked -= walked[i0]
+    walked = np.stack([walked @ r0, walked @ up, walked @ f0], 1)
+pos_total = pos_start + walked
+motion = {"fps": TRACE_FPS, "t": ts.round(4).tolist(), "yaw_deg": yaw_s.round(3).tolist(),
+          "pitch_deg": pitch_s.round(3).tolist(),
+          "pos_m": np.stack([np.interp(ts, rel, pos_total[:, k]) for k in range(3)], 1).round(4).tolist(),
+          "note": "yaw relative to the window start, + = right; pitch from level, + = up; pos_m: head "
+                  "position from the window start in the start heading's [right, up, forward], metres"}
+if args.walk != "off":
+    motion["note"] += ("; pos_m includes the synthetic walk; walk: per sample [right, forward] key axes "
+                       "(-1..1, diagonal = both) relative to where the head faces")
+    motion["walk"] = np.stack([np.interp(ts, rel, walk_axes[:, k]) for k in range(2)], 1).round(3).tolist()
+    motion["walk_segments"] = walk_segments
+    motion["walk_settings"] = {"mode": args.walk, "seed": args.walk_seed, "speed_m_s": args.walk_speed,
+                               "move_s": list(args.walk_move), "stop_s": list(args.walk_stop),
+                               "ramp_s": args.walk_ramp}
+json.dump(motion, open(out / "motion.json", "w"))
 
 # Matrix-Game: one mouse value per frame, held for --hold frames (frame 0 is the start image;
 # latent frames then cover frames 1-4, 5-8, ...). The camera's predicted angle follows the
@@ -219,6 +284,9 @@ if args.move == "head":
             acc -= keys[n]
     else:
         keys = val
+elif args.move == "walk":
+    wa = np.stack([np.interp(tau, rel, walk_axes[:, j]) for j in range(2)], 1)    # [right, forward]
+    keys = np.clip(np.stack([wa[:, 1], -wa[:, 1], -wa[:, 0], wa[:, 0]], 1), 0, 1)
 steps = []
 for k, (a, b) in enumerate([(0, 9)] + [(s, s + 12) for s in range(9, n_frames, 12)], 1):
     m = mouse[a:b].mean(0)
@@ -230,12 +298,13 @@ for k, (a, b) in enumerate([(0, 9)] + [(s, s + 12) for s in range(9, n_frames, 1
     steps.append({"step": k, "frames": [a, b - 1], "t0": round(float(tau[a]), 3), "t1": round(float(tau[b - 1]), 3),
                   "yaw_deg_s": round(float(head_rate[1]), 1), "pitch_deg_s": round(float(head_rate[0]), 1),
                   "mouse": mouse[a:b].round(4).tolist(),
-                  "keyboard": keys[a:b].round(3).tolist() if args.move == "head" else [0, 0, 0, 0],
+                  "keyboard": keys[a:b].round(3).tolist() if args.move != "off" else [0, 0, 0, 0],
                   "label": (label or "U") + move_label,
                   "head_time_s": tau[a:b].round(4).tolist(),
                   "predicted_camera_deg": cam[a:b].round(2).tolist(), "head_deg": target[a:b].round(2).tolist()})
 meta = {"source": "Who Is Alyx", "recording": args.csv, "device": "HTC Vive Pro headset, OpenVR tracking",
         "used": "head rotation (yaw, pitch)" + (" and horizontal head movement" if args.move == "head" else "")
+                + (" and a synthetic seeded move/stop walk (the recording has none)" if args.walk != "off" else "")
                 + "; roll" + ("" if args.move == "head" else " and position") + " ignored"}
 json.dump({"capture": meta, "mapping": {"method": "per frame; follow the head angle at a capped turn rate",
            "value_to_deg_s": TABLES, "max_mouse": args.max_mouse, "max_pitch_up": args.max_pitch_up,
@@ -253,6 +322,12 @@ summary = {"capture": meta, "name": args.name, "window_s": [args.start, args.sta
            "pitch_range_deg": [round(float(pitch[win].min()), 1), round(float(pitch[win].max()), 1)],
            "matrix_game_steps": len(steps), "matrix_game_frames": n_frames,
            "dilation": round(n_frames / rt_frames, 2), "actions": " ".join(s["label"] for s in steps)}
+if args.walk != "off":
+    win_ts = (ts >= 0) & (ts <= args.seconds)
+    summary["walk"] = {"segments": walk_segments, "settings": motion["walk_settings"],
+                       "walked_m": round(float(np.linalg.norm(np.diff(walked[win][:, [0, 2]], axis=0), axis=1).sum()), 2),
+                       "end_pos_m": [round(float(v), 2) for v in np.array(motion["pos_m"])[win_ts][-1]],
+                       "moving_s": round(sum(sg["t1"] - sg["t0"] for sg in walk_segments), 2)}
 json.dump(summary, open(out / "capture.json", "w"), indent=2)
 print(json.dumps(summary, indent=2))
 for s in steps:

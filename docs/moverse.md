@@ -83,7 +83,7 @@ Raw numbers in `benchmarks/a100-sxm4-80gb/moverse_*.json`.
 | Sustained frame rate | **6.96 fps** | 5.80 fps |
 | One chunk of 4 frames, median (p95) | 573 ms (591 ms) | 692 ms (695 ms) |
 | ... scaffold render / VAE encode / DiT / VAE decode | 1.6 / 81.6 / 449 / 34.9 ms | 1.6 / 81.7 / 450 / 155 ms |
-| Peak GPU memory (whole GPU) | 14.3 GB (14.9 GB during warm-up) | 17.8 GB |
+| Peak GPU memory (whole GPU) | 13.9 GiB (14.5 GiB during warm-up) | 17.3 GiB |
 | One-time startup | model load 78 s + prompt encoding 8.5 s | 77 s + 8.7 s |
 
 The DiT is ~78% of each chunk; rendering the Gaussian scaffold takes 1.6 ms. For comparison,

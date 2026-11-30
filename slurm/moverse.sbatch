@@ -18,10 +18,10 @@ O=runs/$RUN_TAG
 mkdir -p "outputs/moverse/$O"
 S=apptainer/moverse/headless.py
 run() { apptainer/run_moverse.sh python - "$@" < "$S"; }
-step poses     run poses --out "/outputs/$O/poses"
-step smoke     run smoke --steps 12 --out "/outputs/$O/smoke"
-step bench     run bench --steps 120 --out "/outputs/$O/bench"
-step bench-wan run bench --steps 120 --no-taehv --out "/outputs/$O/bench"
+bench_step poses     run poses --out "/outputs/$O/poses"
+bench_step smoke     run smoke --steps 12 --out "/outputs/$O/smoke"
+bench_step bench     run bench --steps 120 --out "/outputs/$O/bench"
+bench_step bench-wan run bench --steps 120 --no-taehv --out "/outputs/$O/bench"
 step head      run head --motion "$MOTION" --out "$HEAD_OUT/moverse" \
   && step realtime realtime "$HEAD_OUT/moverse/stream.json" \
   && step stability stability "$HEAD_OUT/moverse"

@@ -10,6 +10,9 @@ appear together `latency` later. A player then shows them at the native 12 fps, 
 last frame when the next step is late. Each frame's ready time is therefore
 max(step ready, previous frame + 1/12). Steps measured during warm-up (before the benchmark's
 steady_state_from_step) use the steady median instead, since a live session would be warm.
+Runs made with benchmark.py --live (2026-11-29 on) measured each step's ready time on the real
+head clock, so those are used as they are (no reconstruction); the 12 fps pacing is the same
+common display rule (docs/plan.md step 5).
 
 WorldMirror: the scene is reconstructed once (pregenerated_s = inference time), then each
 head pose is rendered in render_ms_median.
@@ -34,13 +37,17 @@ if kind == "mg2":
     video = [v for v in sorted(glob.glob(os.path.join(run, "*.png.mp4"))) if "_current" not in v and "_icon" not in v]
     assert len(video) == 1, video
     ready, head_t, done, warm = [], [], 0.0, []
-    for s in act["steps"]:
+    live = {s["step"]: s["ready_head_s"] for s in b["per_step"]} if b.get("live") else None
+    for s in act["steps"][:len(b["per_step"])]:
         k = s["step"]
-        l = lat[k] if k >= b["steady_state_from_step"] else steady
-        if k < b["steady_state_from_step"]:
-            warm.append(k)
-        start = max(s["t1"], done)
-        done = start + l
+        if live:
+            done = live[k]
+        else:
+            l = lat[k] if k >= b["steady_state_from_step"] else steady
+            if k < b["steady_state_from_step"]:
+                warm.append(k)
+            start = max(s["t1"], done)
+            done = start + l
         for ht in s["head_time_s"]:
             r = done if not ready else max(done, ready[-1] + 1 / 12)
             ready.append(round(r, 4))
@@ -50,7 +57,8 @@ if kind == "mg2":
           "motion": motion, "video": os.path.basename(video[0]),
           "frame_ready_s": ready, "frame_head_t_s": head_t,
           "startup_s": round(b["load_s"] + b["prefill_s"], 1),
-          "notes": f"follows head rotation only; a step needs its 1 s of head motion before it starts"
+          "notes": f"a step needs its 1 s of head motion before it starts"
+                   + ("; step ready times measured live" if live else " (step times reconstructed after the run)")
                    + (f"; warm-up steps {warm} use the steady {steady:.2f} s" if warm else ""),
           "source": {"actions": "actions.json", "benchmark": os.path.basename(benches[-1])}}
 elif kind == "worldmirror":

@@ -34,6 +34,8 @@ import os
 import socket
 import subprocess
 import sys
+import queue
+import struct
 import threading
 import time
 from datetime import datetime
@@ -47,6 +49,7 @@ p.add_argument("--no-taehv", action="store_true",
 p.add_argument("--steps", type=int, default=60, help="chunks in the measured session (smoke, bench)")
 p.add_argument("--warmup", type=int, default=6, help="chunks in a throwaway session before measuring")
 p.add_argument("--motion", help="motion.json (head mode)")
+p.add_argument("--emit", help="head mode: also hand every frame to the post-processing on this GPU through this FIFO")
 p.add_argument("--pos-scale", type=float, default=1.0, help="scene units per metre of head motion")
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--variant", help="name for the benchmark JSON (default: taehv or wan-vae)")
@@ -388,6 +391,46 @@ def head_pose(t):
             [float(np.interp(t, mt, mpos[:, i])) for i in range(3)])
 
 
+class Emitter(threading.Thread):
+    """--emit: frames to the post-processing running on the same GPU (apptainer/postproc/postprocess.py
+    --source fifo:<path>; docs/plan.md). Opening the FIFO waits until the post-processing has loaded
+    and warmed up. One JSON header line (t0 = head time 0 on the monotonic clock, which both
+    processes share), then per frame "<idd" (index, head time, ready time, both on the head clock)
+    and the RGB bytes. Written from this thread, so the model's loop never waits on it."""
+    def __init__(self, path, meta):
+        super().__init__(daemon=True)
+        self.q, self.meta, self.n = queue.Queue(), meta, 0
+        self.f = open(path, "wb")
+        self.start()
+
+    def begin(self, t0):
+        self.q.put(("meta", t0))
+
+    def put(self, frames_u8, head_ts, ready_t):
+        self.q.put(("frames", frames_u8, head_ts, ready_t))
+
+    def close(self):
+        self.q.put(None)
+        self.join()
+
+    def run(self):
+        while (item := self.q.get()) is not None:
+            if item[0] == "meta":
+                self.f.write((json.dumps(dict(self.meta, t0=item[1])) + "\n").encode())
+            else:
+                for a, ht in zip(item[1], item[2]):
+                    self.f.write(struct.pack("<idd", self.n, float(ht), float(item[3])))
+                    self.f.write(np.ascontiguousarray(a, dtype=np.uint8).tobytes())
+                    self.n += 1
+            self.f.flush()
+        self.f.close()
+
+
+em = Emitter(args.emit, {"model": "moverse", "mode": "streaming", "native_fps": 16,
+                         "width": session.renderer.width, "height": session.renderer.height,
+                         "trace": os.path.basename(os.path.dirname(os.path.abspath(args.motion))),
+                         "config": os.environ.get("CONFIG", "")}) if args.emit else None
+
 # Warmup session at the starting pose, as if the server had been running; then the live session.
 new_session()
 for k in range(1, args.warmup + 1):
@@ -397,6 +440,8 @@ new_session()
 
 gens, rnds, per_step, head_t, ready_raw = [], [], [], [], []
 clock0 = time.perf_counter()
+if em:
+    em.begin(clock0)
 prev = 0.0
 k = 0
 while prev < T_END:
@@ -408,8 +453,11 @@ while prev < T_END:
     ts = [min(t_start, T_END)] if k == 1 else [min(prev + (j + 1) / nf * (t_start - prev), T_END) for j in range(nf)]
     g, r, tm, wall = step(k, [head_pose(t) for t in ts])
     t_done = time.perf_counter() - clock0
-    gens += to_u8(g)
+    new = to_u8(g)
+    gens += new
     rnds += to_u8(r)
+    if em:
+        em.put(new, ts, t_done)
     head_t += ts
     ready_raw += [t_done] * nf
     per_step.append({"step": k, "start_s": round(t_start, 4), "done_s": round(t_done, 4),
@@ -417,6 +465,8 @@ while prev < T_END:
     print(f"[head] step {k:3d}: head t {ts[0]:5.2f}-{ts[-1]:5.2f} s, ready at {t_done:6.2f} s ({1000 * wall:.0f} ms)")
     prev = min(t_start, T_END)
 time.sleep(0.5)
+if em:
+    em.close()
 smi.stop()
 
 # Display times as the server's _frame_sender paces them: all frames of a step are ready together;

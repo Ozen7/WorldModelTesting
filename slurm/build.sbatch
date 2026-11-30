@@ -12,9 +12,10 @@
 #   sbatch -J build-worldmirror  slurm/build.sbatch worldmirror
 #   sbatch -J build-hyworld-pano slurm/build.sbatch hyworld-pano
 #   sbatch -J build-moverse      slurm/build.sbatch moverse
+#   sbatch -J build-postproc     slurm/build.sbatch postproc
 set -uo pipefail
 cd "${SLURM_SUBMIT_DIR:-$PWD}"
-img=${1:?usage: sbatch slurm/build.sbatch <worldmirror|hyworld-pano|moverse>}
+img=${1:?usage: sbatch slurm/build.sbatch <worldmirror|hyworld-pano|moverse|postproc>}
 module load apptainer
 . apptainer/paths.sh
 final=$SIF_DIR/$img.sif
@@ -26,6 +27,7 @@ case $img in
   worldmirror)  FAKEROOT=1 bash apptainer/build.sh ;;
   hyworld-pano) FAKEROOT=1 bash apptainer/build_hyworld.sh hyworld-pano ;;
   moverse)      bash apptainer/moverse/build.sh ;;
+  postproc)     bash apptainer/postproc/build.sh ;;
   *) echo "unknown image '$img'" >&2; exit 2 ;;
 esac
 rc=$?

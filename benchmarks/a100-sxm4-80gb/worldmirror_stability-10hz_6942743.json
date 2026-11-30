@@ -1,0 +1,64 @@
+{
+ "label": "worldmirror-6942743 on screen every 0.1 s",
+ "frames": 101,
+ "pairs": 100,
+ "native_resolution": [
+  [
+   518,
+   350
+  ]
+ ],
+ "eval_resolution": [
+  758,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000002,
+ "duration_s": 10.0,
+ "warp_error": {
+  "mean": 0.003681712265916553,
+  "median": 0.00278369083990139,
+  "p95": 0.00845171893668804,
+  "n": 100
+ },
+ "occluded_fraction": {
+  "mean": 0.033382360411524134,
+  "median": 0.0,
+  "p95": 0.1890366144478321,
+  "n": 100
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.05782260302221402,
+  "median": 0.02266707271337509,
+  "p95": 0.2392230376601219,
+  "n": 100
+ },
+ "masked_fraction": {
+  "mean": 0.06776145592843007,
+  "median": 0.0237467018469657,
+  "p95": 0.26042577094327174,
+  "n": 100
+ },
+ "warp_error_unmasked": {
+  "mean": 0.0037986338059514285,
+  "median": 0.00278369083990139,
+  "p95": 0.008499117223417233,
+  "n": 100
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/A100-80GB/worldmirror-6942743/worldmirror/display10hz/lossless.mkv",
+  "poses": "/phone/runs/A100-80GB/worldmirror-6942743/worldmirror/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "Quadro RTX 4000",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 29.8
+}

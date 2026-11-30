@@ -1,0 +1,64 @@
+{
+ "label": "panoworld H100-NVL (NVIDIA H100 NVL) job 7031999",
+ "frames": 901,
+ "pairs": 900,
+ "native_resolution": [
+  [
+   854,
+   480
+  ]
+ ],
+ "eval_resolution": [
+  911,
+  512
+ ],
+ "frame_rate_hz": 30.030030030029533,
+ "duration_s": 30.0,
+ "warp_error": {
+  "mean": 0.0036511605654421563,
+  "median": 0.0029498828154651295,
+  "p95": 0.008608216444543388,
+  "n": 900
+ },
+ "occluded_fraction": {
+  "mean": 0.0033010623819922733,
+  "median": 0.0,
+  "p95": 0.021815292257815595,
+  "n": 900
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.03154104198057515,
+  "median": 0.016173847019672394,
+  "p95": 0.11117311976850026,
+  "n": 900
+ },
+ "masked_fraction": {
+  "mean": 0.03265331995517746,
+  "median": 0.018065870266190998,
+  "p95": 0.11145826186882538,
+  "n": 900
+ },
+ "warp_error_unmasked": {
+  "mean": 0.0036780677064311056,
+  "median": 0.002975436199486063,
+  "p95": 0.008630086599992298,
+  "n": 900
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/H100-NVL/panoworld-alyx-p43-0602-30s-7031999/panoworld/lossless.mkv",
+  "poses": "/phone/runs/H100-NVL/panoworld-alyx-p43-0602-30s-7031999/panoworld/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA H100 NVL",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 35.1
+}

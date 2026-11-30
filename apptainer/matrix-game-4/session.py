@@ -10,7 +10,9 @@ Camera input goes through the game's own control channel (the packets the browse
 the WebSocket: look_x/look_y mouse pixels, forward/right). Two sources:
   --motion motion.json   a head trace (docker/phone/headset_to_actions.py): the camera follows
                          the head's absolute yaw/pitch in real time, closed loop on the camera
-                         pose the game reports with every frame (see Controller)
+                         pose the game reports with every frame (see Controller); a trace with a
+                         walk (--walk) also sends its key axes as forward/right (the browser's
+                         W/S and D/A, relative to where the camera faces), 0 otherwise
   (default)              a slow scripted pan, for benchmarks
 
 Writes to --out: generated.mp4 (model output, generation order), lowpoly.mp4 (the 864x480
@@ -32,6 +34,7 @@ import math
 import os
 import queue
 import statistics
+import struct
 import subprocess
 import sys
 import threading
@@ -61,6 +64,8 @@ p.add_argument("--seed", type=int, default=0)
 p.add_argument("--warmup-chunks", type=int, default=25, help="chunks left out of the steady-state numbers")
 p.add_argument("--label", default="", help="one line of conditions for stream.json")
 p.add_argument("--lossless", action="store_true", help="also keep the generated frames for lossless.mkv")
+p.add_argument("--emit", help="with --motion: also hand the trace's frames to the post-processing on this GPU "
+                              "through this FIFO")
 p.add_argument("--out", type=Path, required=True)
 args = p.parse_args()
 args.early_publish, args.profile_chunks, args.reference_pipeline = True, True, "stream"
@@ -149,6 +154,41 @@ class GpuSampler(threading.Thread):
             self.stop.wait(.25)
 
 
+class Emitter(threading.Thread):
+    """--emit: frames to the post-processing running on the same GPU (apptainer/postproc/postprocess.py
+    --source fifo:<path>; docs/plan.md). Opening the FIFO waits until the post-processing has loaded
+    and warmed up. One JSON header line (t0 = head time 0 on the monotonic clock, which both
+    processes share), then per frame "<idd" (index, head time, ready time, both on the head clock)
+    and the RGB bytes. Written from this thread, so the model's loop never waits on it."""
+    def __init__(self, path, meta):
+        super().__init__(daemon=True)
+        self.q, self.meta, self.n = queue.Queue(), meta, 0
+        self.f = open(path, "wb")
+        self.start()
+
+    def begin(self, t0):
+        self.q.put(("meta", t0))
+
+    def put(self, frames_u8, head_ts, ready_t):
+        self.q.put(("frames", frames_u8, head_ts, ready_t))
+
+    def close(self):
+        self.q.put(None)
+        self.join()
+
+    def run(self):
+        while (item := self.q.get()) is not None:
+            if item[0] == "meta":
+                self.f.write((json.dumps(dict(self.meta, t0=item[1])) + "\n").encode())
+            else:
+                for a, ht in zip(item[1], item[2]):
+                    self.f.write(struct.pack("<idd", self.n, float(ht), float(item[3])))
+                    self.f.write(np.ascontiguousarray(a, dtype=np.uint8).tobytes())
+                    self.n += 1
+            self.f.flush()
+        self.f.close()
+
+
 # ---------------------------------------------------------------- camera targets
 class HeadTarget:
     """Absolute yaw/pitch target from motion.json; yaw is relative to the camera's start yaw."""
@@ -157,13 +197,23 @@ class HeadTarget:
         self.t = np.asarray(m["t"], float)
         self.yaw, self.pitch = np.asarray(m["yaw_deg"], float), np.asarray(m["pitch_deg"], float)
         self.end = float(self.t[-1])
+        self.keys = np.asarray(m["walk"], float) if "walk" in m else None   # [right, forward] per sample
 
     def __call__(self, t):   # t < 0 (pre-roll) holds the start pose, t > end holds the last
         return float(np.interp(t, self.t, self.yaw)), float(np.interp(t, self.t, self.pitch))
 
+    def walk(self, t):       # (forward, right) in -1..1; standing still outside the trace
+        if self.keys is None or not 0 <= t <= self.end:
+            return 0.0, 0.0
+        return (float(np.clip(np.interp(t, self.t, self.keys[:, 1]), -1, 1)),
+                float(np.clip(np.interp(t, self.t, self.keys[:, 0]), -1, 1)))
+
 
 class PanTarget:
     end = None
+
+    def walk(self, t):
+        return 0.0, 0.0
 
     def __call__(self, t):    # +-30 deg over 12 s, 15 deg/s at most, slightly down
         return 30 * math.sin(2 * math.pi * t / 12), -5.0
@@ -172,6 +222,9 @@ class PanTarget:
 class SignsTarget:
     """Sign check: yaw +20 deg (right) during t = 1..2 s, then pitch +10 deg (up) during 3..4 s."""
     end = 5.0
+
+    def walk(self, t):
+        return 0.0, 0.0
 
     def __call__(self, t):
         ramp = lambda a, b: min(1.0, max(0.0, (t - a) / (b - a)))  # noqa: E731
@@ -224,13 +277,14 @@ class Controller(threading.Thread):
                 est_yaw = cam[1] + sum(s[1] for s in self.sent)
                 est_pitch = cam[2] + sum(s[2] for s in self.sent)
                 gy, gp = self.goal(now - self.t0)
+                fw, rt = self.target.walk(now - self.t0)
                 cap = MAX_DEG_S * min(dt, 2 * period)
                 dy = max(-cap, min(cap, wrap(gy - est_yaw)))
                 dp = max(-cap, min(cap, gp - est_pitch))
                 px, py = math.radians(dy) / RAD_PER_PX, -math.radians(dp) / RAD_PER_PX   # +y = look down
                 self.seq += 1
                 self.sent.append((now, dy, dp))
-            self.game.send(dict(type="controls", sequence=self.seq, forward=0, right=0,
+            self.game.send(dict(type="controls", sequence=self.seq, forward=round(fw, 4), right=round(rt, 4),
                                 look_x=round(px, 4), look_y=round(py, 4)))
             self.packets += 1
 
@@ -283,6 +337,9 @@ if not args.reference_only:
     torch.cuda.reset_peak_memory_stats()
 
 target = HeadTarget(args.motion) if args.motion else (SignsTarget() if args.script == "signs" else PanTarget())
+em = Emitter(args.emit, {"model": "matrix-game-4", "mode": "streaming", "native_fps": args.fps, "width": 864,
+                         "height": 480, "trace": args.motion.resolve().parent.name if args.motion else None,
+                         "config": os.environ.get("CONFIG", "")}) if args.emit and args.motion else None
 t = mono()
 prepare = None if args.reference_only else ReferencePreprocessor(model=True, profile=True)
 game = Game(args.game_root, fps=args.fps, asset_root=args.asset_root, scene=args.scene,
@@ -292,6 +349,8 @@ timeline["game_start_s"] = mono() - t
 report["game_renderer"] = validate_renderer(game.hello, args.allow_software_rendering)
 report["game_hello"] = {k: v for k, v in game.hello.items() if k not in ("prompt",)}
 t0 = mono() + args.preroll                        # head time 0 on the monotonic clock
+if em:
+    em.begin(t0)
 controller = Controller(game, target, t0)
 game.on_state = controller.on_state
 controller.start()
@@ -322,6 +381,12 @@ try:
             def publish(rgb_t):
                 pub["t"] = mono()
                 w_gen.put(list(rgb_t.numpy()))
+                if em:
+                    hts = [s["capture_monotonic"] - t0 for s in states]
+                    keep = [k for k, h in enumerate(hts) if 0 <= h <= duration]
+                    if keep:
+                        arr = rgb_t.numpy()
+                        em.put([arr[k] for k in keep], [hts[k] for k in keep], pub["t"] - t0)
             chunk = stream.push(ref.pixels, frame_start=states[0]["frame"], on_rgb=publish)
             done = mono()
             w_low.put([np.asarray(im) for im in ref.images])
@@ -352,6 +417,8 @@ finally:
         stream.close()
     if w_gen is not None:
         w_gen.close()
+    if em:
+        em.close()
     w_low.close()
     gpu.stop.set()
 

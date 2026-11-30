@@ -19,10 +19,10 @@ mkdir -p "outputs/matrix-game-4/$O"
 preset=${PRESET:-realtime}
 R=(--resources /weights/Matrix-Game-4.0 --preset "$preset" --prompt-mode fixed)
 mg4() { apptainer/run_matrix_game_4.sh "$@"; }
-step gpu-check  mg4 python /scripts/gpu_check.py
-step signs      mg4 python /scripts/session.py "${R[@]}" --script signs --seconds 6 --out "/outputs/$O/signs" \
-  && step signs-check mg4 python /scripts/check_signs.py "/outputs/$O/signs"
-step bench      mg4 python /scripts/session.py "${R[@]}" --fps 40 --seconds 60 --out "/outputs/$O/bench-fps40"
+bench_step gpu-check  mg4 python /scripts/gpu_check.py
+bench_step signs      mg4 python /scripts/session.py "${R[@]}" --script signs --seconds 6 --out "/outputs/$O/signs" \
+  && bench_step signs-check mg4 python /scripts/check_signs.py "/outputs/$O/signs"
+bench_step bench      mg4 python /scripts/session.py "${R[@]}" --fps 40 --seconds 60 --out "/outputs/$O/bench-fps40"
 step head       mg4 python /scripts/session.py "${R[@]}" --fps 40 --motion "$MOTION" --lossless \
                   --label "$GPU_NAME, 864x480, preset $preset" --out "$HEAD_OUT/matrix-game-4" \
   && step realtime realtime "$HEAD_OUT/matrix-game-4/stream.json" \

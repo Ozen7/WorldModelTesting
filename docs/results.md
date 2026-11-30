@@ -64,6 +64,144 @@ Per-pair warping errors: `benchmarks/<gpu>/<model>_stability_<job>_per_pair.csv`
 `rtx-5080`, `a100-pcie-40gb`, `a100-sxm4-80gb`, `h100-nvl`). Everything a run wrote, including
 `lossless.mkv`, is in `outputs/phone/runs/<config>/<job>-<id>/<model>/`.
 
+## Comparable measurements (step 5, 2026-11-29/30)
+
+One definition per metric for every model, taken from the end user's side (user, 2026-11-29;
+[`plan.md`](plan.md) step 5), computed by `docker/phone/comparable.py` from what each run saved. The
+table under "Results" stays as measured; where the two differ, this one is the comparable number.
+
+- **Latency** = when a frame is on screen minus the head time of the pose it shows. One display
+  rule for the streaming models: a frame appears once it is ready, at most one frame per interval of
+  the model's own frame rate (Matrix-Game 2.0 12 fps, Matrix-Game 4.0 40 fps, MoVerse 16 fps), and
+  the last frame stays on screen while the next is late; no frame is dropped. Pre-generated models:
+  the GPU time to compute the view for a head pose.
+- **Effective fps** (streaming) = (frames shown − 1) / (last shown − first shown), against the
+  model's frame-rate cap ("at the cap" from 95% of it).
+- **Generation** (pre-generated) = time to make the asset once, model loading left out.
+- **Peak memory** = PyTorch's peak allocation over the run (only says whether a model fits).
+- **Stability** = temporal warping error on the frame on screen every 0.1 s (10 Hz).
+
+| Model | Config | Run | Latency: median (p95) | Effective fps (cap) | Generation | Peak memory (PyTorch) | Warp error at 10 Hz: mean / median / p95 (pairs showing a held frame) |
+|---|---|---|---|---|---|---|---|
+| PanoWorld | A100-40GB | 6942866 | 0.39 ms (0.53) per view | — | 674 s | 32.4 GiB | 0.0086 / 0.0078 / 0.0137 (0%) |
+| PanoWorld | A100-80GB | 6942867 | pending (GPU view timing queued) | — | 550 s | 32.4 GiB | 0.0085 / 0.0076 / 0.0147 (0%) |
+| PanoWorld | H100-NVL | 6942868 | 0.24 ms (0.39) per view | — | 303 s | 31.9 GiB | 0.0086 / 0.0076 / 0.0132 (0%) |
+| HY-Pano 2.0 | A100-80GB | 6942759 | 0.74 ms (0.83) per view | — | 144 s | 62.0 GiB | 0.0025 / 0.0025 / 0.0034 (0%) |
+| HY-Pano 2.0 | H100-NVL | 6942760 | 0.34 ms (0.37) per view | — | 99 s | 62.0 GiB | 0.0025 / 0.0025 / 0.0035 (0%) |
+| WorldMirror 2.0 | RTX-5080 | 6942739 | 2.89 ms (3.01) per view | — | 10.1 s | 12.2 GiB | 0.0037 / 0.0028 / 0.0086 (0%) |
+| WorldMirror 2.0 | A100-40GB | 6942742 | 3.54 ms (5.69) per view | — | 9.3 s | 12.2 GiB | 0.0037 / 0.0028 / 0.0085 (0%) |
+| WorldMirror 2.0 | A100-80GB | 6942743 | 3.43 ms (3.74) per view | — | 9.4 s | 12.2 GiB | 0.0037 / 0.0028 / 0.0085 (0%) |
+| WorldMirror 2.0 | H100-NVL | 6942744 | 2.44 ms (2.60) per view | — | 8.6 s | 14.9 GiB | 0.0037 / 0.0028 / 0.0086 (0%) |
+| MoVerse | RTX-5080 | 6942753 | 1.30 s (1.65) | 4.4 of 16 (below) | — | 13.8 GiB | 0.0117 / 0.0001 / 0.0509 (69%) |
+| MoVerse | A100-40GB | 6942754 | 1.00 s (1.30) | 5.7 of 16 (below) | — | 13.8 GiB | 0.0140 / 0.0001 / 0.0664 (59%) |
+| MoVerse | A100-80GB | 6942755 | 0.91 s (1.11) | 6.4 of 16 (below) | — | 13.8 GiB | 0.0130 / 0.0001 / 0.0405 (56%) |
+| MoVerse | H100-NVL | 6942756 | 0.62 s (0.69) | 10.2 of 16 (below) | — | 13.8 GiB | 0.0196 / 0.0159 / 0.0529 (28%) |
+| Matrix-Game 2.0 | A100-40GB | 7031990 (live) | 1.82 s (1.82) | 11.7 of 12 (at the cap) | — | 15.6 GiB | 0.0339 / 0.0359 / 0.0559 (3%) |
+| Matrix-Game 2.0 | A100-80GB | 7031991 (live) | pending (queued) | | | | |
+| Matrix-Game 2.0 | H100-NVL | 7031992 (live) | 1.67 s (1.67) | 11.3 of 12 (below) | — | 15.7 GiB | 0.0321 / 0.0338 / 0.0543 (6%) |
+| Matrix-Game 4.0 (8-bit) | RTX-5080 | 6942810 | 0.16 s (0.18) | 32.0 of 40 (below) | — | 10.8 GiB | 0.0210 / 0.0181 / 0.0398 (0%) |
+| Matrix-Game 4.0 | A100-40GB | 6942750 | 0.21 s (0.24) | 26.4 of 40 (below) | — | 20.1 GiB | 0.0212 / 0.0173 / 0.0410 (1%) |
+| Matrix-Game 4.0 | A100-80GB | 6942751 | 0.19 s (0.23) | 29.1 of 40 (below) | — | 20.1 GiB | 0.0207 / 0.0172 / 0.0394 (0%) |
+| Matrix-Game 4.0 | H100-NVL | 6942752 | 0.14 s (0.14) | 39.8 of 40 (at the cap) | — | 20.2 GiB | 0.0199 / 0.0174 / 0.0356 (0%) |
+
+The six INFEASIBLE cells stay INFEASIBLE (below). Notes:
+
+- **Matrix-Game 2.0 is now measured live** (`benchmark.py --live`, the way Matrix-Game 4.0 is): a
+  throwaway warm-up session, then each step starts once its 1 s of head motion has passed and the
+  previous step is done, on the real clock. The old rows reconstructed this after the run (1.82 and
+  1.41 s on the same two configurations). On the H100 one step took 0.75 s instead of 0.47 s; since
+  Matrix-Game 2.0 shows 12 fps of 12 fps content, that delay stays in every later frame, so its
+  latency (1.67 s) is close to the A100-40GB's.
+- **The common display rule changes the other two a little**: Matrix-Game 4.0 on the H100 121 → 140
+  ms (its upstream player dropped frames from a 4-frame queue; this rule shows them all), MoVerse on
+  the H100 646 → 615 ms (16 fps pacing instead of the web player's slower adaptive one).
+- **The 10 Hz stability rewards held frames.** When a model makes fewer than 10 frames per second,
+  several 0.1 s pairs show the same frame (zero error), so the slower the GPU, the lower MoVerse's
+  number (0.0117 on the RTX-5080, 69% of pairs held, vs 0.0196 on the H100-NVL, 28% held), the
+  reverse of the native-rate metric. The held share is given so this stays visible.
+- **PanoWorld's view times are now GPU times** (`apptainer/panoworld/views_gpu.py`, HY-Pano's method
+  with PanoWorld's own projection; the same pixels as before, mean difference 0.0). The CPU times
+  in the table below are discarded (user, 2026-11-29). Its generation time leaves out the start-up
+  and the model loading (`wall_s` minus both).
+- Peak memory is PyTorch's allocation, which is less than the whole GPU's use (the INFEASIBLE errors
+  below give both).
+
+## Movement trace (H100-NVL, 2026-11-26/29)
+
+The 30 s trace `alyx-p43-0602-30s` ([`plan.md`](plan.md)): real head rotation from the Alyx
+recording (pitch −50° to +56°, yaw −71° to +130°) plus a seeded move/stop walk (9 moves, 20.5 s
+moving, 24.8 m, ending 9.4 m from the start). Same definitions as above.
+
+| Model | Run | Takes | Latency: median (p95) | Effective fps (cap) | Generation | Warp error at 10 Hz: mean (held) |
+|---|---|---|---|---|---|---|
+| PanoWorld | 7031999 | rotation only | pending (GPU view timing queued) | — | 309 s | 0.0070 (0%) |
+| HY-Pano 2.0 | 7031998 | rotation only | 0.34 ms (0.38) per view | — | 96 s | 0.0023 (0%) |
+| WorldMirror 2.0 | 7031997 | rotation + position | 0.97 ms (58.5) per view | — | 6.1 s | 0.0038 (0%; mostly empty frames) |
+| MoVerse | 7006793 | rotation + position | 0.62 s (0.68) | 10.3 of 16 (below) | — | 0.0328 (27%) |
+| Matrix-Game 2.0 | 7034117 | rotation + W/S/A/D | pending (queued) | | | |
+| Matrix-Game 4.0 | 7031996 | rotation + forward/right | 0.14 s (0.15) | 38.8 of 40 (at the cap) | — | 0.0276 (0%) |
+
+- Latency and frame rate do not change with the trace; stability gets worse with the bigger head
+  motion (Matrix-Game 4.0 0.0199 → 0.0276, MoVerse 0.0196 → 0.0328 at 10 Hz).
+- **MoVerse leaves its scene.** The alcove scaffold covers one room; after 2-3 m of walking (by
+  t ≈ 6 s) the scaffold render is mostly black and MoVerse invents the surroundings (new rooms, a
+  corridor), so most of the 30 s shows MoVerse outside its scene.
+- **WorldMirror shows mostly empty space (open question for the user).** At 1 scene unit per metre
+  (the same as MoVerse's `--pos-scale 1.0`), the camera leaves the reconstruction within the first
+  second: 93.6% of the pixels are empty on average. The reconstruction is not in metres (the start
+  view's median depth is 0.38 units). Its numbers are kept but do not describe walking in the room.
+
+## Upscaling and interpolation on the local RTX 5080 (2026-11-30)
+
+Real-ESRGAN x2plus and RIFE 4.25 at their released defaults ([`postproc.md`](postproc.md)). **Server
+→ local**: each run's frames replayed into the post-processing on an RTX 5080 (nekomata01) at the
+times they left the server; transfer not included. Each cell: latency median · effective fps, same
+definitions as above (output rate 60 or 90 fps for interpolation; no frames dropped, so a
+post-processing slower than its input builds a queue that grows for the whole run).
+
+| Model | Server | Before (server only) | up2x | interp60 | interp90 | up2x+interp60 | up2x+interp90 |
+|---|---|---|---|---|---|---|---|
+| HY-Pano 2.0 | A100-80GB | 0.74 ms per view | 4.40 s · 16 fps | — | — | — | — |
+| HY-Pano 2.0 | H100-NVL | 0.34 ms per view | 4.44 s · 16 fps | — | — | — | — |
+| WorldMirror 2.0 | A100-40GB | 3.54 ms per view | 0.89 s · 26 fps | — | — | — | — |
+| WorldMirror 2.0 | A100-80GB | 3.43 ms per view | 0.90 s · 26 fps | — | — | — | — |
+| WorldMirror 2.0 | H100-NVL | 2.44 ms per view | 0.90 s · 26 fps | — | — | — | — |
+| MoVerse | A100-40GB | 1.00 s · 6 fps | 1.14 s · 6 fps | 1.42 s · 54 fps | 1.43 s · 81 fps | 3.56 s · 39 fps | 5.87 s · 45 fps |
+| MoVerse | A100-80GB | 0.91 s · 6 fps | 1.04 s · 6 fps | 1.27 s · 55 fps | 1.28 s · 82 fps | 3.68 s · 38 fps | 6.07 s · 44 fps |
+| MoVerse | H100-NVL | 0.62 s · 10 fps | 0.76 s · 10 fps | 0.79 s · 56 fps | 0.80 s · 85 fps | 5.02 s · 32 fps | 7.40 s · 38 fps |
+| Matrix-Game 4.0 | A100-40GB | 0.21 s · 26 fps | 7.76 s · 11 fps | 0.42 s · 58 fps | 0.36 s · 88 fps | 13.09 s · 17 fps | 15.80 s · 23 fps |
+| Matrix-Game 4.0 | A100-80GB | 0.19 s · 29 fps | 8.79 s · 11 fps | 0.30 s · 59 fps | 0.30 s · 89 fps | 14.15 s · 16 fps | 16.73 s · 22 fps |
+| Matrix-Game 4.0 | H100-NVL | 0.14 s · 40 fps | 13.47 s · 11 fps | 0.24 s · 59 fps | 0.21 s · 89 fps | 18.51 s · 13 fps | 21.14 s · 18 fps |
+
+- **Interpolation keeps up everywhere**: RIFE takes 6.5-7.2 ms per output frame at 832-864×480, and
+  54-89 fps reach the screen. It adds latency because an in-between frame needs the next frame:
+  +0.07-0.21 s for Matrix-Game 4.0, +0.18-0.42 s for MoVerse (chunks of 4 frames, 0.4-0.7 s apart).
+- **Upscaling does not keep up with more than ~11 fps on the 5080**: Real-ESRGAN takes 83-88 ms per
+  832-864×480 frame (60 ms per 640×480 HY-Pano view, 37 ms per 518×350 WorldMirror view). Inputs
+  faster than that queue up: Matrix-Game 4.0 up2x shows 11 fps of 40 with 7.8-13.5 s latency, and
+  the faster the server, the longer the queue. MoVerse (6-10 fps in) just keeps up.
+- Upscale + interpolate (RIFE then at 1664-1728×960, 15-17 ms per frame) cannot keep up with any
+  model.
+- The post-processing itself needs at most 1.6 GiB (PyTorch).
+- Pending: Matrix-Game 2.0 (its live reruns), PanoWorld (its GPU views), A100-80GB rows of both.
+
+### Same GPU: model and post-processing on one RTX 5080
+
+The models that run on the 5080, live with the post-processing next to them (`slurm/postproc-live.sbatch`).
+
+| Model | Alone on the 5080 | up2x | interp60 | interp90 | up2x+interp60 | up2x+interp90 |
+|---|---|---|---|---|---|---|
+| MoVerse | 1.30 s · 4 fps | **INFEASIBLE** | 2.64 s · 49 fps | 3.18 s · 69 fps | **INFEASIBLE** | **INFEASIBLE** |
+| Matrix-Game 4.0 (8-bit) | 0.16 s · 32 fps | 8.53 s · 9 fps | 1.00 s · 53 fps | 3.41 s · 64 fps | 15.44 s · 17 fps | 17.82 s · 23 fps |
+| WorldMirror 2.0 | 2.89 ms per view | pending | — | — | — | — |
+
+- **MoVerse does not fit next to Real-ESRGAN**: "CUDA out of memory. Tried to allocate 80.00 MiB ...
+  total capacity 15.47 GiB of which 58.38 MiB is free"; MoVerse had 13.91 GiB in use and the
+  post-processing 1.49 GiB (up2x; with up2x+interp 13.19 and 2.26 GiB).
+- Sharing the GPU slows both sides: RIFE takes 11-12 ms per frame instead of 6.6 (its scene check 9
+  ms instead of 0.7); Matrix-Game 4.0 itself drops from 32 to 26 fps next to interpolation and to
+  19-20 fps next to upscaling (0.16 → 0.21-0.29 s), MoVerse from 4.4 to 2.9-3.3 fps.
+
 ## Results
 
 Latency and throughput mean different things for the two modes, measured as in each guide:
@@ -84,7 +222,7 @@ stay as measured (their image versions are in each guide). Each new run's files:
 | PanoWorld | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942865 | **INFEASIBLE** | | | 15.21 GiB in use at the failure (14.72 GiB allocated by PyTorch, of 15.47 GiB) | | |
 | PanoWorld | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942866 | OK | 47.8 ms per view (CPU, 4 threads; p95 99.7) | 1146 s per 5.8 s clip (pass 1 denoise 147 s at 3.58 s/step, pass 2 483 s at 13.35 s/step; the rest loading from /bigtemp) | 38.9 GiB (nvidia-smi, of 39.5) | 0.0046 / 0.0051 / 0.0099 | 0.4% |
 | PanoWorld | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6942867 | OK | 23.6 ms per view (CPU, 4 threads; p95 24.4) | 925 s per 5.8 s clip (pass 1 denoise 121 s at 2.91 s/step, pass 2 394 s at 10.85 s/step; the rest loading from /bigtemp) | 46.1 GiB (nvidia-smi) | 0.0045 / 0.0050 / 0.0097 | 0.4% |
-| PanoWorld | H100-NVL | NVIDIA H100 NVL | serval08, 6938469 | OK (baseline) | 8.1 ms per view (CPU, 4 threads) | 655 s per 5.8 s clip | 38.2 GiB | — (H.264 only; see the rerun below) | — |
+| PanoWorld | H100-NVL | NVIDIA H100 NVL | serval08, 6938469 | OK (baseline) | 8.1 ms per view (CPU, 4 threads) | 679 s per 5.8 s clip (process wall time, as the other rows; `generate_pano.py`'s own count 655 s)² | 38.2 GiB | — (H.264 only; see the rerun below) | — |
 | PanoWorld | H100-NVL | NVIDIA H100 NVL | serval08, 6942868 | OK | 7.6 ms per view (CPU, 4 threads; p95 7.6) | 407 s per 5.8 s clip (pass 1 denoise 67 s at 1.64 s/step, pass 2 214 s at 5.88 s/step; the rest loading) | 38.2 GiB (nvidia-smi) | 0.0047 / 0.0051 / 0.0098 | 0.4% |
 | HY-Pano 2.0 | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942757 | **INFEASIBLE** | | | 14.93 GiB in use at the failure (14.48 GiB allocated by PyTorch, of 15.47 GiB) | | |
 | HY-Pano 2.0 | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942758 | **INFEASIBLE** | | | 39.47 GiB in use at the failure (39.05 GiB allocated by PyTorch, of 39.49 GiB) | | |
@@ -95,21 +233,29 @@ stay as measured (their image versions are in each guide). Each new run's files:
 | WorldMirror 2.0 | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942742 | OK | 3.54 ms per view (p95 5.69) | 9.3 s to reconstruct (16 frames, 518×350) | 12.2 GiB (torch) | 0.0026 / 0.0025 / 0.0040 | 2.3% |
 | WorldMirror 2.0 | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6942743 | OK | 3.43 ms per view (p95 3.74) | 9.4 s to reconstruct (16 frames, 518×350) | 12.2 GiB (torch) | 0.0026 / 0.0025 / 0.0040 | 2.3% |
 | WorldMirror 2.0 | H100-NVL | NVIDIA H100 NVL | serval08, 6942744 | OK | 2.44 ms per view (p95 2.60) | 8.6 s to reconstruct (16 frames, 518×350) | 15.0 GiB (torch; 12.2 on the other three) | 0.0026 / 0.0025 / 0.0041 | 2.4% |
-| MoVerse | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942753 | OK (TAEHV, upstream's default; the extra Wan-VAE benchmark INFEASIBLE) | 1.57 s head → display (p95 1.65) | 4.27 fps (0.937 s per 4-frame chunk; DiT 753 ms) | 14.3 GiB (nvidia-smi; 14.7 at startup) | 0.0334 / 0.0282 / 0.0866 (48 pairs) | 19.5% |
-| MoVerse | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942754 | OK (TAEHV; Wan VAE also fits: 4.65 fps, 17.8 GiB) | 1.17 s head → display (p95 1.30) | 5.65 fps (0.708 s per 4-frame chunk; DiT 526 ms) | 14.9 GiB (nvidia-smi, at startup) | 0.0307 / 0.0258 / 0.0710 (64 pairs) | 16.9% |
-| MoVerse | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6938315 | OK (baseline) | 0.96 s (p95 1.03 s) | 6.96 fps (TAEHV) | 14.3 GB | — (H.264 only; see the rerun below) | — |
-| MoVerse | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6942755 | OK (TAEHV; Wan VAE 5.39 fps) | 1.04 s head → display (p95 1.11) | 6.49 fps (0.617 s per 4-frame chunk; DiT 461 ms) | 14.9 GiB (nvidia-smi, at startup) | 0.0268 / 0.0251 / 0.0459 (68 pairs) | 12.8% |
-| MoVerse | H100-NVL | NVIDIA H100 NVL | serval08, 6942756 | OK (TAEHV; Wan VAE 8.46 fps; needed the sm_90 rebuild) | 0.65 s head → display (p95 0.69) | 10.4 fps (0.386 s per 4-frame chunk; DiT 295 ms) | 15.1 GiB (nvidia-smi, at startup) | 0.0245 / 0.0229 / 0.0511 (108 pairs) | 11.0% |
+| MoVerse | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942753 | OK (TAEHV, upstream's default; the extra Wan-VAE benchmark INFEASIBLE) | 1.57 s head → display (p95 1.65) | 4.27 fps (0.937 s per 4-frame chunk; DiT 753 ms) | 14.0 GiB (nvidia-smi; 14.3 at startup)¹ | 0.0334 / 0.0282 / 0.0866 (48 pairs) | 19.5% |
+| MoVerse | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942754 | OK (TAEHV; Wan VAE also fits: 4.65 fps, 17.3 GiB¹) | 1.17 s head → display (p95 1.30) | 5.65 fps (0.708 s per 4-frame chunk; DiT 526 ms) | 14.5 GiB (nvidia-smi, at startup)¹ | 0.0307 / 0.0258 / 0.0710 (64 pairs) | 16.9% |
+| MoVerse | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6938315 | OK (baseline) | 0.96 s (p95 1.03 s) | 6.99 fps (TAEHV; median of the chunk rates, as the other rows)³ | 13.9 GiB (nvidia-smi)¹ | — (H.264 only; see the rerun below) | — |
+| MoVerse | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6942755 | OK (TAEHV; Wan VAE 5.39 fps) | 1.04 s head → display (p95 1.11) | 6.49 fps (0.617 s per 4-frame chunk; DiT 461 ms) | 14.5 GiB (nvidia-smi, at startup)¹ | 0.0268 / 0.0251 / 0.0459 (68 pairs) | 12.8% |
+| MoVerse | H100-NVL | NVIDIA H100 NVL | serval08, 6942756 | OK (TAEHV; Wan VAE 8.46 fps; needed the sm_90 rebuild) | 0.65 s head → display (p95 0.69) | 10.4 fps (0.386 s per 4-frame chunk; DiT 295 ms) | 14.7 GiB (nvidia-smi, at startup)¹ | 0.0245 / 0.0229 / 0.0511 (108 pairs) | 11.0% |
 | Matrix-Game 2.0 | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942745 | **INFEASIBLE** | | | 15.39 GiB in use at the failure (14.83 GiB allocated by PyTorch, of 15.47 GiB) | | |
-| Matrix-Game 2.0 | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942746 | OK | 1.82 s head → display (p95 1.84) | 13.4 fps (0.894 s per 12-frame step; 30 steps, 360-frame session) | 16.2 GiB (torch, benchmark) | 0.0339 / 0.0337 / 0.0591 | 3.6% |
+| Matrix-Game 2.0 | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942746 | OK | 1.82 s head → display (p95 1.84) | 13.4 fps (0.894 s per 12-frame step; 30 steps, 360-frame session) | 16.2 GiB (torch, benchmark) | 0.0339 / 0.0336 / 0.0591⁴ | 3.6% |
 | Matrix-Game 2.0 | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6942747 | OK | 2.06 s head → display (p95 2.06; step 3 took 1.14 s) | 14.5 fps (0.830 s per 12-frame step; 30 steps, 360-frame session) | 16.2 GiB (torch, benchmark) | 0.0322 / 0.0306 / 0.0544 | 1.6% |
-| Matrix-Game 2.0 | H100-NVL | NVIDIA H100 NVL | serval08, 6942748 | OK | 1.41 s head → display (p95 1.43) | 24.3 fps (0.493 s per 12-frame step; 30 steps, 360-frame session) | 16.3 GiB (torch, benchmark) | 0.0325 / 0.0328 / 0.0542 | 1.7% |
+| Matrix-Game 2.0 | H100-NVL | NVIDIA H100 NVL | serval08, 6942748 | OK | 1.41 s head → display (p95 1.43) | 24.3 fps (0.493 s per 12-frame step; 30 steps, 360-frame session) | 16.3 GiB (torch, benchmark) | 0.0325 / 0.0328 / 0.0541⁴ | 1.7% |
 | Matrix-Game 4.0 | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942749 | **INFEASIBLE** (preset `realtime`) | | | 15.42 GiB in use at the failure (15.15 GiB allocated by PyTorch, of 15.47 GiB) | | |
 | Matrix-Game 4.0 (8-bit: upstream preset `rtx5080`) | RTX-5080 | NVIDIA GeForce RTX 5080 | nekomata01, 6942810 | **OK (8-bit)** | 161 ms head → display (p95 175) | 39.5 fps model (100.3 ms per 4-frame block); 31.4 fps online at 40 fps capture | 10.9 GiB at load (torch), 9.0 GiB reserved while streaming | 0.0152 / 0.0117 / 0.0326 | 7.6% |
 | Matrix-Game 4.0 | A100-40GB | NVIDIA A100-PCIE-40GB | cheetah01, 6942750 | OK | 213 ms head → display (p95 236) | 28.4 fps model (140.5 ms per 4-frame block); 27.6 fps online at 40 fps capture | 20.1 GiB at load (torch), 13.3 GiB reserved while streaming | 0.0164 / 0.0121 / 0.0389 | 8.1% |
-| Matrix-Game 4.0 | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6938314 | OK (baseline) | 176 ms (p95 188 ms) | 34.1 fps (model) | 21.2 GB | — (H.264 only; see the rerun below) | — |
+| Matrix-Game 4.0 | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6938314 | OK (baseline) | 176 ms (p95 188 ms) | 34.1 fps (model) | 20.7 GiB (nvidia-smi, whole GPU)¹ | — (H.264 only; see the rerun below) | — |
 | Matrix-Game 4.0 | A100-80GB | NVIDIA A100-SXM4-80GB | cheetah04, 6942751 | OK | 192 ms head → display (p95 232) | 32.0 fps model (125.8 ms per 4-frame block); 29.9 fps online at 40 fps capture | 20.1 GiB at load (torch), 13.3 GiB reserved while streaming | 0.0155 / 0.0118 / 0.0349 | 8.1% |
 | Matrix-Game 4.0 | H100-NVL | NVIDIA H100 NVL | serval08, 6942752 | OK | 121 ms head → display (p95 134) | 61.3 fps model (65.1 ms per 4-frame block); 40.0 fps online (the full 40 fps capture) | 20.2 GiB at load (torch), 13.3 GiB reserved while streaming | 0.0142 / 0.0102 / 0.0343 | 6.2% |
+
+Corrected on 2026-11-29 after checking every number in this table against its JSON (all other
+values match their sources; the INFEASIBLE error messages match the job logs):
+¹ nvidia-smi reports MiB; these had been divided by 1000 and labeled GiB or GB. Were: MoVerse
+RTX-5080 14.3 GiB (14.7 at startup), A100-40GB 14.9 GiB (Wan VAE 17.8), A100-80GB baseline 14.3 GB,
+A100-80GB 14.9 GiB, H100-NVL 15.1 GiB; Matrix-Game 4.0 A100-80GB baseline 21.2 GB. ² Was 655 s, `generate_pano.py`'s own count, while the other PanoWorld rows
+give the process wall time (`wall_s`). ³ Was 6.96 fps, MoVerse's `fps.sustained`; the other MoVerse
+rows give `fps.median`. ⁴ Last digit: were 0.0337 and 0.0542.
 
 Raw numbers for the baseline rows: `benchmarks/a100-sxm4-80gb/` and `benchmarks/h100-nvl/`.
 Older results from cougar01 (`benchmarks/a100-40gb/`) and the user's PC
@@ -175,8 +321,9 @@ Older results from cougar01 (`benchmarks/a100-40gb/`) and the user's PC
   CPUs and GPUs, which is the likely cause (not measured). Both rows are kept.
 
 - **MoVerse, A100-80GB**: the rerun (job 6942755) measured 6.49 fps and 0.617 s per chunk (DiT 461
-  ms) against the baseline's 6.96 fps and 0.573 s (DiT 449 ms; job 6938315), 7% slower; Wan VAE
-  5.39 vs 5.80 fps. Unlike Matrix-Game 4.0, the software differs too: the rerun uses the rebuilt
+  ms) against the baseline's 6.99 fps and 0.573 s (DiT 449 ms; job 6938315), 7% slower; Wan VAE
+  5.39 vs 5.78 fps (medians of the chunk rates; corrected 2026-11-29, were 6.96 and 5.80, the
+  baseline's sustained rates). Unlike Matrix-Game 4.0, the software differs too: the rerun uses the rebuilt
   image (torch 2.7.1 + CUDA 12.8 instead of 2.6.0 + 12.4, flash-attn 2.8.3 instead of 2.7.4), so
   the torch upgrade and node load are both possible causes (not separated). Both rows are kept.
 
@@ -189,7 +336,8 @@ Older results from cougar01 (`benchmarks/a100-40gb/`) and the user's PC
 
 - **PanoWorld, H100-NVL**: the rerun (job 6942868) matches the baseline (job 6938469) where the
   model runs: 1.64 s per step in pass 1 (both) and 5.88 vs 5.90 s in pass 2, 38.2 GiB peak in both.
-  The total is 407 s instead of 655 s because loading the weights from `/bigtemp` took ~120 s
+  The process wall time is 407 s instead of 679 s (`generate_pano.py`'s own count: 383 vs 655 s;
+  corrected 2026-11-29, the comparison had mixed the two) because loading the weights from `/bigtemp` took ~120 s
   instead of ~340 s (NFS and page-cache state). The views were cut from the lossless copy of the
   generated video (the baseline used upstream's H.264).
 

@@ -1,0 +1,64 @@
+{
+ "label": "worldmirror-alyx-p43-0602-30s-7031997 on screen every 0.1 s",
+ "frames": 301,
+ "pairs": 300,
+ "native_resolution": [
+  [
+   518,
+   350
+  ]
+ ],
+ "eval_resolution": [
+  758,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000014,
+ "duration_s": 30.0,
+ "warp_error": {
+  "mean": 0.0037805093698525063,
+  "median": 0.0,
+  "p95": 0.016802086037068995,
+  "n": 298
+ },
+ "occluded_fraction": {
+  "mean": 0.8717794207731883,
+  "median": 0.9289737939834595,
+  "p95": 0.9784193992614746,
+  "n": 300
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.019708586834797946,
+  "median": 0.0011285868240520358,
+  "p95": 0.11138417012989575,
+  "n": 300
+ },
+ "masked_fraction": {
+  "mean": 0.8774423682113015,
+  "median": 0.9290639429419525,
+  "p95": 0.9789442560603562,
+  "n": 300
+ },
+ "warp_error_unmasked": {
+  "mean": 0.0029530202775141616,
+  "median": 0.0,
+  "p95": 0.008349145383450406,
+  "n": 300
+ },
+ "pairs_with_no_valid_pixels": 2,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/H100-NVL/worldmirror-alyx-p43-0602-30s-7031997/worldmirror/display10hz/lossless.mkv",
+  "poses": "/phone/runs/H100-NVL/worldmirror-alyx-p43-0602-30s-7031997/worldmirror/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA A16",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 149.5
+}

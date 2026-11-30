@@ -1,0 +1,64 @@
+{
+ "label": "worldmirror H100-NVL (NVIDIA H100 NVL) job 7031997",
+ "frames": 901,
+ "pairs": 900,
+ "native_resolution": [
+  [
+   518,
+   350
+  ]
+ ],
+ "eval_resolution": [
+  758,
+  512
+ ],
+ "frame_rate_hz": 30.030030030029533,
+ "duration_s": 30.0,
+ "warp_error": {
+  "mean": 0.002401941865250748,
+  "median": 0.0,
+  "p95": 0.011284634099252731,
+  "n": 899
+ },
+ "occluded_fraction": {
+  "mean": 0.8637798810082798,
+  "median": 0.9293937683105469,
+  "p95": 0.9668631315231323,
+  "n": 900
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.009700003044890763,
+  "median": 0.0008992620860226452,
+  "p95": 0.062054494023322956,
+  "n": 900
+ },
+ "masked_fraction": {
+  "mean": 0.8683320965259456,
+  "median": 0.9294890954815304,
+  "p95": 0.9685009636790897,
+  "n": 900
+ },
+ "warp_error_unmasked": {
+  "mean": 0.0013528690685672175,
+  "median": 0.0,
+  "p95": 0.0034811642400327555,
+  "n": 900
+ },
+ "pairs_with_no_valid_pixels": 1,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/H100-NVL/worldmirror-alyx-p43-0602-30s-7031997/worldmirror/lossless.mkv",
+  "poses": "/phone/runs/H100-NVL/worldmirror-alyx-p43-0602-30s-7031997/worldmirror/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA H100 NVL",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 30.9
+}
