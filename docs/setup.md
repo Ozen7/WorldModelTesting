@@ -51,6 +51,7 @@ The model repos are git submodules pinned to the commits that were tested:
 | `HY-World-2.0` | [Tencent-Hunyuan/HY-World-2.0](https://github.com/Tencent-Hunyuan/HY-World-2.0) | `df9988e` | WorldMirror 2.0 image |
 | `Matrix-Game` | [SkyworkAI/Matrix-Game](https://github.com/SkyworkAI/Matrix-Game) | `c7a88bf` | Matrix-Game 2.0 image (and 4.0 notes) |
 | `MoVerse` | [Orange-3DV-Team/MoVerse](https://github.com/Orange-3DV-Team/MoVerse) | `ae14630` | Notes only |
+| `PanoWorld` | [ostadabbas/PanoWorld](https://github.com/ostadabbas/PanoWorld) | `24ad5b0` | PanoWorld image |
 
 If you cloned without `--recurse-submodules`, run `git submodule update --init`. To
 fetch only what the two images need, run

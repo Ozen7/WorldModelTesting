@@ -1,0 +1,25 @@
+{
+ "gpu": "NVIDIA H100 NVL",
+ "torch": "2.7.1+cu128",
+ "views": 901,
+ "view_ms": {
+  "median": 0.2378,
+  "p95": 0.2596,
+  "max": 0.7677,
+  "device": "GPU (torch grid_sample, as HY-Pano's look-around)"
+ },
+ "view": {
+  "width": 854,
+  "height": 480,
+  "fov_x_deg": 90.0
+ },
+ "erp": {
+  "width": 1024,
+  "height": 512,
+  "frames": 93,
+  "fps": 16.0,
+  "playback": "pingpong"
+ },
+ "mean_abs_diff_vs_cpu_views_u8": 0.0,
+ "peak_vram_gib": 1.09
+}

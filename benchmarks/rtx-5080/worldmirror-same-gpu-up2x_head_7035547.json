@@ -1,0 +1,27 @@
+{
+  "scene": "examples/worldrecon/realistic/Messy_Room",
+  "views": 16,
+  "resolution": [
+    518,
+    350
+  ],
+  "camera_index": 8,
+  "gaussians": 2379261,
+  "motion": "/phone/a100/alyx-p43-0500/motion.json",
+  "frames": 301,
+  "load_s": 10.79,
+  "inference_s": 2.893,
+  "render_ms_median": 17.77,
+  "render_ms_p95": 19.43,
+  "render_ms_max": 19.81,
+  "render_fps_median": 56.3,
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "peak_vram_gib": 12.16,
+  "enable_bf16": false,
+  "use_position": false,
+  "pos_scale": 1.0,
+  "realtime": true,
+  "emit": "/tmp/pp-up2x.fifo",
+  "reference_median_depth_scene_units": 0.379,
+  "input_camera_spread_scene_units": 0.828
+}

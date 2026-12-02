@@ -290,13 +290,72 @@ def pp_table(paths):
               f"{r['effective_fps']:.1f} of {r['output']['fps']:g} ({cap}) | {', '.join(parts)} | {stab_s} |")
 
 
+def stab_table(paths):
+    """results.md rows: warping error per frame, at 10 Hz and at 5 Hz (user, 2026-12-02), from model runs'
+    comparable.json and post-processing result.json / postproc_result.json files. Per frame = every frame
+    the model (or the post-processing) made, in order; 10 Hz / 5 Hz = the frame on screen every 0.1 / 0.2 s
+    (a held frame repeats; the share of pairs showing one is given)."""
+    order = ["panoworld", "hyworld-qwen", "worldmirror", "moverse", "matrix-game-2", "matrix-game-4"]
+    cfgs = ["RTX-5080", "A100-40GB", "A100-80GB", "H100-NVL", "same GPU"]
+    vs = ["—", "up2x", "interp60", "interp90", "up2x+interp60", "up2x+interp90"]
+
+    def held(idx):
+        return sum(a == b for a, b in zip(idx, idx[1:])) / max(len(idx) - 1, 1)
+
+    def summ(p):
+        return load(p) if os.path.exists(p) else None
+
+    rows = []
+    for pth in paths:
+        d, r = os.path.dirname(pth), load(pth)
+        if os.path.basename(pth) == "comparable.json":
+            idx = [x["index"] for x in r["display_10hz"]]
+            rows.append({"model": r["model"], "config": r["config"], "run": r["run"], "variant": "—",
+                         "pf": summ(os.path.join(d, "stability", "summary.json")),
+                         "s10": summ(os.path.join(d, "display10hz", "stability", "summary.json")),
+                         "s5": summ(os.path.join(d, "display5hz", "stability", "summary.json")),
+                         "h10": held(idx), "h5": held(idx[::2])})
+        else:
+            pre = "postproc_" if os.path.basename(pth).startswith("postproc_") else ""
+            shown = [f["shown"] for f in r["per_frame"]]
+            idx = [x["index"] for x in on_screen_every(shown)]
+            run = r["run"] if r["run"] != "live" else os.path.basename(os.path.dirname(d)) + " (live)"
+            rows.append({"model": r["model"], "config": r["config"] or "same GPU", "run": run, "variant": r["variant"],
+                         "pf": summ(os.path.join(d, pre + "stability_every_frame.json")),
+                         "s10": summ(os.path.join(d, pre + "stability_10hz.json")),
+                         "s5": summ(os.path.join(d, pre + "stability_5hz.json")),
+                         "h10": held(idx), "h5": held(idx[::2])})
+    rows.sort(key=lambda r: (order.index(r["model"]), cfgs.index(r["config"]) if r["config"] in cfgs else 9,
+                             r["run"], vs.index(r["variant"])))
+
+    def cell(s, extra):
+        if not s:
+            return "pending"
+        w = s["warp_error"]
+        return f"{w['mean']:.4f} / {w['median']:.4f} / {w['p95']:.4f} ({extra})"
+
+    print("| Model | Config | Run | Variant | Per frame: mean / median / p95 (pairs, rate) | "
+          "10 Hz: mean / median / p95 (held) | 5 Hz: mean / median / p95 (held) |")
+    print("|---|---|---|---|---|---|---|")
+    for r in rows:
+        pf = r["pf"]
+        pf_s = cell(pf, f"{pf['pairs']}, {pf['frame_rate_hz']:.1f} fps") if pf else "pending"
+        h10, h5 = "%.0f%%" % (100 * r["h10"]), "%.0f%%" % (100 * r["h5"])
+        print(f"| {r['model']} | {r['config']} | {r['run']} | {r['variant']} | {pf_s} | "
+              f"{cell(r['s10'], h10)} | {cell(r['s5'], h5)} |")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--table", action="store_true", help="print the results.md table from comparable.json files")
     ap.add_argument("--pp-table", action="store_true", help="print the post-processing table from result.json files")
+    ap.add_argument("--stability-table", action="store_true",
+                    help="print the stability table (per frame, 10 Hz, 5 Hz) from comparable.json and result.json files")
     a = ap.parse_args()
-    if a.pp_table:
+    if a.stability_table:
+        stab_table(a.paths)
+    elif a.pp_table:
         pp_table(a.paths)
     elif a.table:
         table(a.paths)

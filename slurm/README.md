@@ -3,15 +3,15 @@
 One job per model and GPU configuration: it runs the model's profiling and its head-motion
 showcase, then writes the real-time side-by-side video. What runs where, and the rules for
 it, are in [`docs/plan.md`](../docs/plan.md): six models × four configurations, one GPU per
-job, pinned to its node with `--nodelist`, released precision and default settings only (no
-offloading or quantization to make a model fit).
+job, pinned to its node with `--nodelist` (except `H100-NVL`, which takes any H100 NVL node),
+released precision and default settings only (no offloading or quantization to make a model fit).
 
 | Label | Node |
 |---|---|
 | `RTX-5080` | nekomata01 |
 | `A100-40GB` | cheetah01 |
 | `A100-80GB` | cheetah04 |
-| `H100-NVL` | serval08 |
+| `H100-NVL` | any H100 NVL node (`--gres=gpu:nvidia_h100_nvl:1`): serval06–09, serval03; the 24-cell matrix ran on serval08 |
 
 **Status (2026-11-16):** the job scripts follow the plan: one job per model and configuration,
 pinned with `--nodelist` by `slurm/submit.sh`, released settings only (`hyworld-pano` always runs
@@ -40,6 +40,11 @@ squeue --me                                     # queue; sacct -j <id> for finis
 | `worldmirror` | 1 h | 48 GB | reconstruct Messy_Room (16 frames), render every head pose, replay, stability |
 | `matrix-game-2` | 2 h | 64 GB | 30-step benchmark (360-frame session), head trace (calibrated mapping), replay, stability |
 | `stability` | 1 h | 16 GB | `stability/warp_error.py` on any frames (any GPU) |
+| `display10hz` | 4 h | 32 GB | per model run: the frame on screen every 0.1 s, then the stability on it (any GPU) |
+| `display5hz` | 6 h | 32 GB | per model run or post-processed variant: every other 10 Hz frame (on screen every 0.2 s), then the stability (any GPU) |
+| `postproc-replay` | 12 h | 64 GB | server → local: a run's frames replayed into the upscaling/interpolation on an RTX 5080, then 10 Hz stability |
+| `postproc-live` | 12 h | 96 GB | same GPU: a model and the post-processing live on one RTX 5080, then 10 Hz stability |
+| `postproc-every-frame` | 16 h | 64 GB | every output frame of post-processed variants regenerated untimed on an RTX 5080 (`view.mp4` to watch), checked against the timed run's frames, then per-frame stability |
 | `build` (CPU partition) | 4 h | 32 GB | rebuild one image next to the current one; the old one is kept as `<image>-<date>.sif` |
 
 Memory is host RAM, at most 96 GB so that every job fits the RTX 5080 nodes (125 GB) and next to

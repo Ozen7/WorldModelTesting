@@ -1,0 +1,64 @@
+{
+ "label": "A100-40GB/panoworld-6942866/panoworld up2x on NVIDIA GeForce RTX 5080, on screen every 0.1 s",
+ "frames": 269,
+ "pairs": 268,
+ "native_resolution": [
+  [
+   1708,
+   960
+  ]
+ ],
+ "eval_resolution": [
+  911,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000036,
+ "duration_s": 26.8,
+ "warp_error": {
+  "mean": 0.008413618545978722,
+  "median": 0.008558964041898888,
+  "p95": 0.013498455441673184,
+  "n": 268
+ },
+ "occluded_fraction": {
+  "mean": 0.004417842588293806,
+  "median": 0.0,
+  "p95": 0.03160128481686114,
+  "n": 268
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.02390873401144297,
+  "median": 0.009420451708137989,
+  "p95": 0.11438795253634433,
+  "n": 268
+ },
+ "masked_fraction": {
+  "mean": 0.02609753964552238,
+  "median": 0.012450903883095499,
+  "p95": 0.11438794936882525,
+  "n": 268
+ },
+ "warp_error_unmasked": {
+  "mean": 0.008515789280412583,
+  "median": 0.00860210890291625,
+  "p95": 0.013811995732142356,
+  "n": 268
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/pp/A100-40GB/panoworld-6942866/panoworld/up2x/display10hz/lossless.mkv",
+  "poses": "/pp/A100-40GB/panoworld-6942866/panoworld/up2x/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.10.18",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 28.2
+}

@@ -54,7 +54,21 @@ p.add_argument("--out", required=True)
 p.add_argument("--source", default="replay", help="replay (default) or fifo:<path> (frames from a live model)")
 p.add_argument("--lead", type=float, default=1.0, help="replay: seconds between the start and head time 0")
 p.add_argument("--weights", default="/weights/postproc")
+p.add_argument("--every-frame", action="store_true",
+               help="untimed regeneration (replay only): write every output frame to --out (lossless.mkv/json for "
+                    "the per-frame stability, view.mp4 to watch) and no timing. The output frames depend only on "
+                    "the input frames, their head times and their order, so they are the timed run's frames")
+p.add_argument("--check", help="--every-frame: the timed run's display10hz folder; each saved frame is compared "
+                               "with the regenerated frame of the same output index (regen.json)")
+p.add_argument("--model", help="--every-frame on a run folder without comparable.json (the WorldMirror same-GPU "
+                               "run): the model; its lossless.json gives the head and ready times")
+p.add_argument("--like", help="--every-frame: the timed run's result.json; only the input frames it received are "
+                              "used (a live model hands over only the trace's frames: from its first head time, "
+                              "as many as it received)")
 args = p.parse_args()
+EVERY = args.every_frame
+if EVERY and args.source != "replay":
+    sys.exit("--every-frame regenerates from a run folder (--source replay)")
 os.makedirs(args.out, exist_ok=True)
 torch.set_grad_enabled(False)
 dev = torch.device("cuda")
@@ -75,6 +89,9 @@ if LIVE:
     model = mode = native_fps = None
 elif args.run is None:
     sys.exit("--run is needed for a replay")
+elif EVERY and args.model and not os.path.exists(os.path.join(args.run, "comparable.json")):
+    comp = {"model": args.model, "mode": "pregenerated", "run": os.path.basename(args.run.rstrip("/")),
+            "config": "same GPU"}
 else:
     comp = json.load(open(os.path.join(args.run, "comparable.json")))
 if not LIVE:
@@ -96,6 +113,11 @@ else:
     if FPS_OUT:
         sys.exit("interpolation is only run for the streaming models (user, 2026-11-29)")
 fps_out = FPS_OUT or native_fps
+inputs = list(range(len(head)))                               # replayed in ready order
+if args.like:
+    lk = json.load(open(args.like))
+    inputs = [i for i in sorted(inputs, key=lambda j: ready[j])
+              if head[i] >= lk["per_frame"][0]["head_t"] - 1e-4][:lk["input"]["frames"]]
 
 
 def probe(v):
@@ -188,9 +210,9 @@ arrivals = queue.Queue()
 
 
 def replay_source(offset):
-    for i in sorted(range(len(head)), key=lambda j: ready[j]):
+    for i in sorted(inputs, key=lambda j: ready[j]):
         wait = offset + ready[i] - time.perf_counter()
-        if wait > 0:
+        if wait > 0 and not EVERY:                            # --every-frame: same order, no clock
             time.sleep(wait)
         arrivals.put(i)
     arrivals.put(None)
@@ -253,10 +275,47 @@ def take(k, frame):
         px_cpu[k] = (frame[0].clamp(0, 1) * 255).round().to(torch.uint8).permute(1, 2, 0).cpu().numpy()
 
 
+every = {"frames": [], "enc": None, "check": None, "cmp": []}
+
+
+def every_frame(head_t, frame, kind):
+    """--every-frame: write output frame k to lossless.mkv and view.mp4, and compare it with the timed
+    run's saved frame where that run kept frame k (its display10hz video, in output order)."""
+    k = len(every["frames"])
+    px = (frame[0].clamp(0, 1) * 255).round().to(torch.uint8).permute(1, 2, 0).contiguous().cpu().numpy()
+    if every["enc"] is None:
+        oh, ow = px.shape[:2]
+        rate = f"{fps_out:g}"
+        every["enc"] = [subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                                          "-s", f"{ow}x{oh}", "-r", rate, "-i", "-", *codec, os.path.join(args.out, name)],
+                                         stdin=subprocess.PIPE)
+                        for name, codec in [("lossless.mkv", ["-c:v", "ffv1", "-level", "3", "-g", "1", "-pix_fmt", "bgr0"]),
+                                            ("view.mp4", ["-c:v", "libx264", "-crf", "16", "-preset", "medium",
+                                                          "-pix_fmt", "yuv420p", "-movflags", "+faststart"])]]
+        if args.check:
+            cj = json.load(open(os.path.join(args.check, "lossless.json")))
+            every["check"] = {"want": [s["source"] for s in cj["frames"]], "pos": 0, "size": cj["size"],
+                              "dec": subprocess.Popen(["ffmpeg", "-v", "quiet", "-i", os.path.join(args.check, "lossless.mkv"),
+                                                       "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)}
+    for e in every["enc"]:
+        e.stdin.write(px.tobytes())
+    every["frames"].append({"t": round(head_t, 4), "kind": kind})
+    c = every["check"]
+    while c and c["pos"] < len(c["want"]) and c["want"][c["pos"]] == k:   # sources never decrease
+        ref = c["dec"].stdout.read(px.size)
+        assert len(ref) == px.size, f"check video ended at sample {c['pos']}"
+        d = np.abs(np.frombuffer(ref, np.uint8).astype(np.int16) - px.reshape(-1).astype(np.int16))
+        every["cmp"].append((int(d.max()), float(d.mean())))
+        c["pos"] += 1
+
+
 def emit(head_t, frame, kind, ms):
     """Record an output frame (already synchronized), apply the display rule, and keep the frame that
     was on screen at every 0.1 s mark before this one appears. Only those few frames are copied to
     the CPU, after this frame's time is taken."""
+    if EVERY:
+        every_frame(head_t, frame, kind)
+        return
     t_ready = time.perf_counter() - offset
     k = len(out)
     shown = t_ready if state["prev_shown"] is None else max(t_ready, state["prev_shown"] + 1 / fps_out)
@@ -320,6 +379,34 @@ while True:
             emit(g, y, "interpolated", (te - ts) * 1000)
         grid_k += 1
     prev, prev_pad, prev_h = x, xp, hi
+
+if EVERY:
+    for e in every["enc"]:
+        e.stdin.close()
+        assert e.wait() == 0, "ffmpeg failed"
+    json.dump({"video": "lossless.mkv", "fps": fps_out,
+               "notes": f"every output frame of {args.variant} of {comp['run']} (untimed regeneration; "
+                        "t = head time the frame shows)", "frames": every["frames"]},
+              open(os.path.join(args.out, "lossless.json"), "w"), indent=1)
+    c = every["check"]
+    chk = None
+    if c:
+        c["dec"].stdout.close()
+        c["dec"].wait()
+        chk = {"against": args.check, "samples": len(c["want"]), "compared": len(every["cmp"]),
+               "identical": sum(m == 0 for m, _ in every["cmp"]),
+               "max_abs_diff_u8": max((m for m, _ in every["cmp"]), default=None),
+               "mean_abs_diff_u8": round(float(np.mean([a for _, a in every["cmp"]])), 6) if every["cmp"] else None}
+    info = {"variant": args.variant, "model": model, "config": comp["config"], "run": comp["run"],
+            "source": args.run, "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
+            "input_frames": len(inputs), "output_frames": len(every["frames"]), "fps": fps_out,
+            "kinds": {k: sum(f["kind"] == k for f in every["frames"]) for k in {f["kind"] for f in every["frames"]}},
+            "check": chk}
+    json.dump(info, open(os.path.join(args.out, "regen.json"), "w"), indent=1)
+    print(json.dumps(info))
+    if chk and chk["compared"] != chk["samples"]:
+        sys.exit(f"check: compared {chk['compared']} of {chk['samples']} saved frames")
+    sys.exit(0)
 
 # the last frame stays on screen through its own interval
 end = out[-1]["shown"] + 1 / fps_out

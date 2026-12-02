@@ -177,6 +177,11 @@ These files stay in `benchmarks/` unchanged.
      reported as generation latency.
    - Peak memory: PyTorch's peak (it only decides whether a model fits).
    - Stability additionally on what is on screen every 0.1 s (10 Hz), the same for all models.
+     **Also at 5 Hz and per frame (user, 2026-12-02)**, because 10 Hz rewards held frames when a
+     model makes fewer than 10 frames per second: 5 Hz = every other 10 Hz frame (on screen every
+     0.2 s); per frame = every frame the model (or the post-processing) made, in order (the native
+     metric; for the post-processed variants every output frame, regenerated untimed because the
+     timed runs kept only the 10 Hz frames). All three are reported side by side.
    - Camera trailing the head (issue 4): computed as a secondary datapoint.
    - A new "comparable measurements" table in `results.md`; the current table stays.
    - Effective fps = total frames shown during the live run ÷ the session time (from t = 0 to the
@@ -228,6 +233,24 @@ Decided so far (user, 2026-11-26):
   their latency is on screen minus the head time they show. New container `postproc.sif` approved.
 - The movement round keeps the current walk (user, 2026-11-29); leaving the scene is reported as a
   property of the scene-based models.
+- **WorldMirror's walk run is kept as data but not used for motion numbers (user, 2026-12-02).**
+  At 1 scene unit per metre it leaves the reconstruction within a second (93.6% empty pixels); no
+  rerun at another scale. WorldMirror is evaluated on its reconstruction without movement (the
+  default trace, rotation only).
+- **Interpolation stays as measured (user, 2026-12-02)**: no frame skipping; the existing
+  results are the interpolation results. (Discussed: letting the display skip interpolated frames
+  when it falls behind, and warming up both tools; they were already warmed up 3 times before
+  every run.)
+- **Server → device transfer (user, 2026-12-02)**: the user calculates it statically and adds it
+  to the latencies; nothing is built or measured for it here.
+- **Matrix-Game 4.0's interpolation start-up delay (user, 2026-12-02)**: in 5 of its 6 replayed
+  interpolation runs the reported latency is set within the first 3 output frames by a delay in
+  the post-processing, which the no-drop display then carries for the whole run. Find the cause
+  (diagnostic replays, no reported number changes). If it cannot be found, the user asked for the
+  median instead of the mean; the reported latency is already the median, and it equals the
+  delayed value too (every later frame keeps the delay), so that fallback goes back to the user.
+- **Stability (user, 2026-12-02)**: per frame, 10 Hz and 5 Hz are all reported; the user analyses
+  the data, no headline sampling is chosen here.
 - Work on step 5, the movement round, PanoWorld's views and this round runs without check-ins,
   stopping only on problems; everything is logged in [`worklog.md`](worklog.md). Not designed yet: how the latencies
   add up with real-time interpolation and upscaling on the local GPU (frame transfer from the

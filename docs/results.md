@@ -84,7 +84,7 @@ table under "Results" stays as measured; where the two differ, this one is the c
 | Model | Config | Run | Latency: median (p95) | Effective fps (cap) | Generation | Peak memory (PyTorch) | Warp error at 10 Hz: mean / median / p95 (pairs showing a held frame) |
 |---|---|---|---|---|---|---|---|
 | PanoWorld | A100-40GB | 6942866 | 0.39 ms (0.53) per view | — | 674 s | 32.4 GiB | 0.0086 / 0.0078 / 0.0137 (0%) |
-| PanoWorld | A100-80GB | 6942867 | pending (GPU view timing queued) | — | 550 s | 32.4 GiB | 0.0085 / 0.0076 / 0.0147 (0%) |
+| PanoWorld | A100-80GB | 6942867 | 0.36 ms (0.60) per view | — | 550 s | 32.4 GiB | 0.0085 / 0.0076 / 0.0147 (0%) |
 | PanoWorld | H100-NVL | 6942868 | 0.24 ms (0.39) per view | — | 303 s | 31.9 GiB | 0.0086 / 0.0076 / 0.0132 (0%) |
 | HY-Pano 2.0 | A100-80GB | 6942759 | 0.74 ms (0.83) per view | — | 144 s | 62.0 GiB | 0.0025 / 0.0025 / 0.0034 (0%) |
 | HY-Pano 2.0 | H100-NVL | 6942760 | 0.34 ms (0.37) per view | — | 99 s | 62.0 GiB | 0.0025 / 0.0025 / 0.0035 (0%) |
@@ -97,7 +97,7 @@ table under "Results" stays as measured; where the two differ, this one is the c
 | MoVerse | A100-80GB | 6942755 | 0.91 s (1.11) | 6.4 of 16 (below) | — | 13.8 GiB | 0.0130 / 0.0001 / 0.0405 (56%) |
 | MoVerse | H100-NVL | 6942756 | 0.62 s (0.69) | 10.2 of 16 (below) | — | 13.8 GiB | 0.0196 / 0.0159 / 0.0529 (28%) |
 | Matrix-Game 2.0 | A100-40GB | 7031990 (live) | 1.82 s (1.82) | 11.7 of 12 (at the cap) | — | 15.6 GiB | 0.0339 / 0.0359 / 0.0559 (3%) |
-| Matrix-Game 2.0 | A100-80GB | 7031991 (live) | pending (queued) | | | | |
+| Matrix-Game 2.0 | A100-80GB | 7031991 (live) | 1.72 s (1.72) | 11.6 of 12 (at the cap) | — | 15.6 GiB | 0.0342 / 0.0346 / 0.0583 (3%) |
 | Matrix-Game 2.0 | H100-NVL | 7031992 (live) | 1.67 s (1.67) | 11.3 of 12 (below) | — | 15.7 GiB | 0.0321 / 0.0338 / 0.0543 (6%) |
 | Matrix-Game 4.0 (8-bit) | RTX-5080 | 6942810 | 0.16 s (0.18) | 32.0 of 40 (below) | — | 10.8 GiB | 0.0210 / 0.0181 / 0.0398 (0%) |
 | Matrix-Game 4.0 | A100-40GB | 6942750 | 0.21 s (0.24) | 26.4 of 40 (below) | — | 20.1 GiB | 0.0212 / 0.0173 / 0.0410 (1%) |
@@ -108,8 +108,8 @@ The six INFEASIBLE cells stay INFEASIBLE (below). Notes:
 
 - **Matrix-Game 2.0 is now measured live** (`benchmark.py --live`, the way Matrix-Game 4.0 is): a
   throwaway warm-up session, then each step starts once its 1 s of head motion has passed and the
-  previous step is done, on the real clock. The old rows reconstructed this after the run (1.82 and
-  1.41 s on the same two configurations). On the H100 one step took 0.75 s instead of 0.47 s; since
+  previous step is done, on the real clock. The old rows reconstructed this after the run (1.82, 2.06
+  and 1.41 s on the A100-40GB, A100-80GB and H100-NVL); live: 1.82, 1.72 and 1.67 s. On the H100 one step took 0.75 s instead of 0.47 s; since
   Matrix-Game 2.0 shows 12 fps of 12 fps content, that delay stays in every later frame, so its
   latency (1.67 s) is close to the A100-40GB's.
 - **The common display rule changes the other two a little**: Matrix-Game 4.0 on the H100 121 → 140
@@ -134,11 +134,11 @@ moving, 24.8 m, ending 9.4 m from the start). Same definitions as above.
 
 | Model | Run | Takes | Latency: median (p95) | Effective fps (cap) | Generation | Warp error at 10 Hz: mean (held) |
 |---|---|---|---|---|---|---|
-| PanoWorld | 7031999 | rotation only | pending (GPU view timing queued) | — | 309 s | 0.0070 (0%) |
+| PanoWorld | 7031999 | rotation only | 0.24 ms (0.26) per view | — | 309 s | 0.0070 (0%) |
 | HY-Pano 2.0 | 7031998 | rotation only | 0.34 ms (0.38) per view | — | 96 s | 0.0023 (0%) |
 | WorldMirror 2.0 | 7031997 | rotation + position | 0.97 ms (58.5) per view | — | 6.1 s | 0.0038 (0%; mostly empty frames) |
 | MoVerse | 7006793 | rotation + position | 0.62 s (0.68) | 10.3 of 16 (below) | — | 0.0328 (27%) |
-| Matrix-Game 2.0 | 7034117 | rotation + W/S/A/D | pending (queued) | | | |
+| Matrix-Game 2.0 | 7034117 (live) | rotation + W/S/A/D | 1.40 s (1.40) | 11.9 of 12 (at the cap) | — | pending (job 7042656) |
 | Matrix-Game 4.0 | 7031996 | rotation + forward/right | 0.14 s (0.15) | 38.8 of 40 (at the cap) | — | 0.0276 (0%) |
 
 - Latency and frame rate do not change with the trace; stability gets worse with the bigger head
@@ -146,10 +146,14 @@ moving, 24.8 m, ending 9.4 m from the start). Same definitions as above.
 - **MoVerse leaves its scene.** The alcove scaffold covers one room; after 2-3 m of walking (by
   t ≈ 6 s) the scaffold render is mostly black and MoVerse invents the surroundings (new rooms, a
   corridor), so most of the 30 s shows MoVerse outside its scene.
-- **WorldMirror shows mostly empty space (open question for the user).** At 1 scene unit per metre
-  (the same as MoVerse's `--pos-scale 1.0`), the camera leaves the reconstruction within the first
-  second: 93.6% of the pixels are empty on average. The reconstruction is not in metres (the start
-  view's median depth is 0.38 units). Its numbers are kept but do not describe walking in the room.
+- **WorldMirror shows mostly empty space; its walk numbers are not used (user, 2026-12-02).** At 1
+  scene unit per metre (the same as MoVerse's `--pos-scale 1.0`), the camera leaves the
+  reconstruction within the first second: 93.6% of the pixels are empty on average. The
+  reconstruction is not in metres (the start view's median depth is 0.38 units). The run is kept
+  as data; WorldMirror is evaluated on its reconstruction without movement (the default trace).
+- Matrix-Game 2.0 (live, job 7034117, serval08): 357 frames, PyTorch peak 16.3 GiB; its latency is
+  lower than on the default trace (1.67 s) because no step was slow in this run (see the note on the
+  H100 above).
 
 ## Upscaling and interpolation on the local RTX 5080 (2026-11-30)
 
@@ -168,22 +172,45 @@ post-processing slower than its input builds a queue that grows for the whole ru
 | WorldMirror 2.0 | H100-NVL | 2.44 ms per view | 0.90 s · 26 fps | — | — | — | — |
 | MoVerse | A100-40GB | 1.00 s · 6 fps | 1.14 s · 6 fps | 1.42 s · 54 fps | 1.43 s · 81 fps | 3.56 s · 39 fps | 5.87 s · 45 fps |
 | MoVerse | A100-80GB | 0.91 s · 6 fps | 1.04 s · 6 fps | 1.27 s · 55 fps | 1.28 s · 82 fps | 3.68 s · 38 fps | 6.07 s · 44 fps |
+| PanoWorld | A100-40GB | 0.39 ms per view | 8.60 s · 11 fps | — | — | — | — |
+| PanoWorld | A100-80GB | 0.36 ms per view | 8.60 s · 11 fps | — | — | — | — |
+| PanoWorld | H100-NVL | 0.24 ms per view | 8.60 s · 11 fps | — | — | — | — |
 | MoVerse | H100-NVL | 0.62 s · 10 fps | 0.76 s · 10 fps | 0.79 s · 56 fps | 0.80 s · 85 fps | 5.02 s · 32 fps | 7.40 s · 38 fps |
+| Matrix-Game 2.0 | A100-40GB | 1.82 s · 12 fps | 1.87 s · 12 fps | 1.90 s · 58 fps | 1.91 s · 87 fps | 2.15 s · 55 fps | 3.61 s · 65 fps |
+| Matrix-Game 2.0 | A100-80GB | 1.72 s · 12 fps | 1.77 s · 12 fps | 1.80 s · 58 fps | 1.80 s · 87 fps | 2.05 s · 55 fps | 3.27 s · 67 fps |
+| Matrix-Game 2.0 | H100-NVL | 1.67 s · 11 fps | 1.71 s · 11 fps | 1.74 s · 56 fps | 1.75 s · 84 fps | 1.95 s · 54 fps | 2.94 s · 67 fps |
 | Matrix-Game 4.0 | A100-40GB | 0.21 s · 26 fps | 7.76 s · 11 fps | 0.42 s · 58 fps | 0.36 s · 88 fps | 13.09 s · 17 fps | 15.80 s · 23 fps |
 | Matrix-Game 4.0 | A100-80GB | 0.19 s · 29 fps | 8.79 s · 11 fps | 0.30 s · 59 fps | 0.30 s · 89 fps | 14.15 s · 16 fps | 16.73 s · 22 fps |
 | Matrix-Game 4.0 | H100-NVL | 0.14 s · 40 fps | 13.47 s · 11 fps | 0.24 s · 59 fps | 0.21 s · 89 fps | 18.51 s · 13 fps | 21.14 s · 18 fps |
 
-- **Interpolation keeps up everywhere**: RIFE takes 6.5-7.2 ms per output frame at 832-864×480, and
-  54-89 fps reach the screen. It adds latency because an in-between frame needs the next frame:
-  +0.07-0.21 s for Matrix-Game 4.0, +0.18-0.42 s for MoVerse (chunks of 4 frames, 0.4-0.7 s apart).
+- **Interpolation keeps up everywhere**: RIFE takes 6.5-7.2 ms per output frame at 640-864 px
+  wide, and 54-89 fps reach the screen. It adds latency (+0.07-0.21 s for Matrix-Game 4.0,
+  +0.18-0.42 s for MoVerse, +0.08 s for Matrix-Game 2.0) for two reasons, not RIFE's compute:
+  - An in-between frame needs the next input frame, and the models deliver frames in chunks (4
+    at a time): the frames after a chunk's last one wait for the whole next chunk (MoVerse on the
+    H100: frames 97 ms apart in head time, chunks every ~390 ms).
+  - The output shows head time in steps of exactly 1/F at most one frame per 1/F, with no frame
+    dropped, so it can never catch up: every output frame has at least the latency of the one
+    before it, and the worst wait of the run holds for the rest of it (median ≈ p95 ≈ max).
+    MoVerse H100 interp60: 0.794 s = its worst next-chunk wait (0.798 s, at 3.4 s). Matrix-Game
+    4.0 H100 interp60: 0.238 s on every output frame from the third on, set by one post-processing
+    delay at the start (an in-between frame ready 85 ms after its input arrived; RIFE's first calls
+    16.6 ms instead of ~7, although both tools are warmed up 3 times before every run; the rest of
+    the delay is not explained). Without it the worst next-frame wait is 0.166 s.
+  Without interpolation MoVerse catches up after a chunk (16 fps display cap, ~10 fps content), so
+  its base latency is lower than the interpolated output's. Kept as measured (user, 2026-12-02).
 - **Upscaling does not keep up with more than ~11 fps on the 5080**: Real-ESRGAN takes 83-88 ms per
   832-864×480 frame (60 ms per 640×480 HY-Pano view, 37 ms per 518×350 WorldMirror view). Inputs
   faster than that queue up: Matrix-Game 4.0 up2x shows 11 fps of 40 with 7.8-13.5 s latency, and
-  the faster the server, the longer the queue. MoVerse (6-10 fps in) just keeps up.
-- Upscale + interpolate (RIFE then at 1664-1728×960, 15-17 ms per frame) cannot keep up with any
-  model.
+  the faster the server, the longer the queue. MoVerse (6-10 fps in) just keeps up. PanoWorld's
+  854×480 views take 87 ms each: 11 of 30 fps, 8.6 s median latency on all three servers (the
+  views arrive at the trace's 30 Hz whatever the server). Matrix-Game 2.0 (12 fps at 640×352, 44 ms
+  per frame) keeps up: +0.04-0.05 s.
+- Upscale + interpolate (RIFE then at 1664-1728×960, 15-17 ms per frame) cannot keep up with
+  MoVerse or Matrix-Game 4.0. Matrix-Game 2.0's smaller frames (1280×704, 8.9 ms per frame) keep
+  up at 60 fps (+0.25-0.33 s) but not at 90 fps (2.9-3.6 s).
 - The post-processing itself needs at most 1.6 GiB (PyTorch).
-- Pending: Matrix-Game 2.0 (its live reruns), PanoWorld (its GPU views), A100-80GB rows of both.
+- Replays: jobs 7034113, 7035548 (nekomata01) and 7032315 (the first test).
 
 ### Same GPU: model and post-processing on one RTX 5080
 
@@ -193,7 +220,7 @@ The models that run on the 5080, live with the post-processing next to them (`sl
 |---|---|---|---|---|---|---|
 | MoVerse | 1.30 s · 4 fps | **INFEASIBLE** | 2.64 s · 49 fps | 3.18 s · 69 fps | **INFEASIBLE** | **INFEASIBLE** |
 | Matrix-Game 4.0 (8-bit) | 0.16 s · 32 fps | 8.53 s · 9 fps | 1.00 s · 53 fps | 3.41 s · 64 fps | 15.44 s · 17 fps | 17.82 s · 23 fps |
-| WorldMirror 2.0 | 2.89 ms per view | pending | — | — | — | — |
+| WorldMirror 2.0 | 2.89 ms per view | 1.60 s · 24 fps | — | — | — | — |
 
 - **MoVerse does not fit next to Real-ESRGAN**: "CUDA out of memory. Tried to allocate 80.00 MiB ...
   total capacity 15.47 GiB of which 58.38 MiB is free"; MoVerse had 13.91 GiB in use and the
@@ -201,6 +228,25 @@ The models that run on the 5080, live with the post-processing next to them (`sl
 - Sharing the GPU slows both sides: RIFE takes 11-12 ms per frame instead of 6.6 (its scene check 9
   ms instead of 0.7); Matrix-Game 4.0 itself drops from 32 to 26 fps next to interpolation and to
   19-20 fps next to upscaling (0.16 → 0.21-0.29 s), MoVerse from 4.4 to 2.9-3.3 fps.
+- WorldMirror fits next to Real-ESRGAN (job 7035547, nekomata01): 41 ms per 518×350 view while
+  sharing the GPU (37 ms in the replays), 24 of 30 fps, 1.60 s median latency (p95 2.54 s; the
+  queue grows).
+
+### Stability per frame, at 10 Hz and at 5 Hz (2026-12-02)
+
+User, 2026-12-02: the warping error on three samplings, side by side, since the 10 Hz one rewards
+held frames. **Per frame**: every frame the model made, in order (the native metric, already
+computed for every run); for a post-processed variant every output frame (60/90 fps for
+interpolation), regenerated untimed on an RTX 5080 from the same inputs (`postprocess.py
+--every-frame`, checked against the frames the timed run kept), because the timed runs kept only the
+10 Hz frames. **10 Hz / 5 Hz**: the frame on screen every 0.1 / 0.2 s (5 Hz = every other 10 Hz
+frame); a held frame repeats, and the share of pairs showing one is given. Per frame compares frames
+1/fps apart, so it favours fast models; 10 Hz and 5 Hz compare every model over the same interval.
+
+Pending: jobs 7042656 (10 Hz of the Matrix-Game 2.0 walk run), 7042657 (5 Hz, 26 model runs and 61
+variants), 7042658 (per frame of the 61 variants; waits for an RTX 5080). The table is printed by
+`python3 docker/phone/comparable.py --stability-table outputs/phone/runs/*/[!p]*/*/comparable.json
+outputs/phone/runs/*/*/*/postproc/*/result.json outputs/phone/runs/RTX-5080/postproc-live-*/*/postproc_result.json`.
 
 ## Results
 

@@ -14,14 +14,16 @@ Repo: github.com/Ozen7/WorldModelTesting (this folder is the root). Docker Hub a
 
 ## GPU configurations (SLURM, partition `gpu`)
 
-One GPU per job, pinned with `--nodelist`. Never pool or average results across them.
+One GPU per job, pinned with `--nodelist`, except `H100-NVL`: **any H100 NVL node may be used**
+(user's decision; `slurm/submit.sh` asks for `--gres=gpu:nvidia_h100_nvl:1`). Never pool or
+average results across configurations.
 
 | Label | Node | GPU | GRES |
 |---|---|---|---|
 | `RTX-5080` | nekomata01 (nekomata02 identical) | GeForce RTX 5080 16 GB, sm_120 (Blackwell) | `gpu:nvidia_geforce_rtx_5080:2` |
 | `A100-40GB` | cheetah01 | A100-PCIE-40GB, sm_80 | `gpu:nvidia_a100-pcie-40gb:4` |
 | `A100-80GB` | cheetah04 | A100-SXM4-80GB, sm_80 (higher power/clocks than PCIe) | `gpu:a100:4` |
-| `H100-NVL` | serval08 (of serval06–09) | H100 NVL 94 GB, sm_90 | `gpu:nvidia_h100_nvl:2` |
+| `H100-NVL` | any H100 NVL node: serval06–09 (2 GPUs each), serval03 (1); the 24-cell matrix ran on serval08 | H100 NVL 94 GB, sm_90 | `gpu:nvidia_h100_nvl:2` |
 
 If the RTX 5080 is unavailable, the fourth configuration is the user's own RTX 4070 Ti Super
 16 GB (Docker on WSL2), labeled `RTX-4070TiS`, run from a package prepared for that machine.
@@ -76,8 +78,8 @@ results from it count for none of them.
    (the table in `docs/plan.md`). Every other world model is a datapoint only: cite
    published numbers labeled "not run"; never install, download, build or run it.
 4. Stop and report when something gets difficult. Report back before any major decision.
-5. Upstream code (`HY-World-2.0`, `Matrix-Game`, `MoVerse` submodules and the git-ignored
-   `PanoWorld/` clone) is never edited. Changes live in `docker/` or `apptainer/`, and each
+5. Upstream code (the `HY-World-2.0`, `Matrix-Game`, `MoVerse` and `PanoWorld` submodules)
+   is never edited. Changes live in `docker/` or `apptainer/`, and each
    guide lists what differs from upstream.
 6. HY-World images stay in the **private** Docker Hub repo `nozer7/hyworld` (its license
    limits distribution to its Territory: not the EU, UK or South Korea). The Matrix-Game

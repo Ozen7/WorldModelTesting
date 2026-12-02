@@ -50,7 +50,7 @@ The head trace and its conversion to each model's input: [docs/motion-input.md](
 ├── HY-World-2.0/                 # submodule (Tencent-Hunyuan/HY-World-2.0)
 ├── Matrix-Game/                  # submodule (SkyworkAI/Matrix-Game, v1–v4)
 ├── MoVerse/                      # submodule (Orange-3DV-Team/MoVerse)
-├── PanoWorld/                    # git-ignored clone (ostadabbas/PanoWorld)
+├── PanoWorld/                    # submodule (ostadabbas/PanoWorld)
 └── outputs/                      # created at run time, git-ignored
 ```
 

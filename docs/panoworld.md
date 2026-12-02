@@ -13,7 +13,7 @@ It is an offline generator, not an interactive world model: the whole clip is ge
 first, and a headset then looks around inside it. Upstream states one H100 or A100 80 GB
 and about 7 minutes per 5 s clip.
 
-- Code: `PanoWorld/` (git-ignored clone of upstream, commit
+- Code: `PanoWorld/` (submodule pinned to upstream commit
   `24ad5b0630eac4a86f193802bd0cebd6efc7566e`, 2026-05-28; never edited)
 - Image: `$SIF_DIR/panoworld.sif`, built from `apptainer/panoworld.def`
 - Weights: `$WEIGHTS_DIR/PanoWorld/` (30.4 GB in total, see below)
@@ -93,9 +93,8 @@ job, `sbatch slurm/panoworld.sbatch` from portal. Run by hand on a direct-SSH GP
 `generate.sh` takes the shared lock `/bigtemp/bmz5ds/gpu.lock`; under SLURM it does not.
 
 ```bash
-# 1. Code (git-ignored), at the tested commit
-git clone https://github.com/ostadabbas/PanoWorld.git PanoWorld
-git -C PanoWorld checkout 24ad5b0630eac4a86f193802bd0cebd6efc7566e
+# 1. Code: the PanoWorld submodule, pinned to the tested commit
+git submodule update --init PanoWorld
 
 # 2. Image -> $SIF_DIR/panoworld.sif (no root)
 FAKEROOT=1 bash apptainer/panoworld/build.sh

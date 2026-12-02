@@ -1,0 +1,64 @@
+{
+ "label": "matrix-game-2-7031991 on screen every 0.1 s",
+ "frames": 100,
+ "pairs": 99,
+ "native_resolution": [
+  [
+   640,
+   352
+  ]
+ ],
+ "eval_resolution": [
+  931,
+  512
+ ],
+ "frame_rate_hz": 10.000000000000002,
+ "duration_s": 9.9,
+ "warp_error": {
+  "mean": 0.03415224312537038,
+  "median": 0.034641123645358624,
+  "p95": 0.05826386759281815,
+  "n": 99
+ },
+ "occluded_fraction": {
+  "mean": 0.03380583145895578,
+  "median": 0.010671908967196941,
+  "p95": 0.1807024598121643,
+  "n": 99
+ },
+ "out_of_frame_fraction": {
+  "mean": 0.02276831963852123,
+  "median": 0.01844245195388794,
+  "p95": 0.0604929607361555,
+  "n": 99
+ },
+ "masked_fraction": {
+  "mean": 0.04518300791209626,
+  "median": 0.023227712137486534,
+  "p95": 0.18442723717776574,
+  "n": 99
+ },
+ "warp_error_unmasked": {
+  "mean": 0.034016750283729504,
+  "median": 0.035163690460408396,
+  "p95": 0.059116041022804613,
+  "n": 99
+ },
+ "pairs_with_no_valid_pixels": 0,
+ "settings": {
+  "height": 512,
+  "occlusion": "|f+W(b)|^2 > 0.01(|f|^2+|W(b)|^2) + 0.5, plus out-of-frame",
+  "raft_updates": 12,
+  "frames": "/phone/runs/A100-80GB/matrix-game-2-7031991/matrix-game-2/display10hz/lossless.mkv",
+  "poses": "/phone/runs/A100-80GB/matrix-game-2-7031991/matrix-game-2/display10hz/lossless.json"
+ },
+ "versions": {
+  "python": "3.11.13",
+  "torch": "2.7.1+cu128",
+  "torchvision": "0.22.1+cu128",
+  "device": "cuda",
+  "gpu": "Quadro RTX 4000",
+  "raft_weights": "Raft_Large_Weights.C_T_SKHT_V2"
+ },
+ "seconds": 37.0
+}

@@ -56,8 +56,31 @@ torch 2.7.1 + CUDA 12.8, torchvision 0.22.1, spandrel 0.4.2 to load the RRDBNet 
   the output rate (shown = max(ready, previous shown + 1/F)); effective fps = (N − 1) / (last shown −
   first shown), against the output rate as the cap. No frame is dropped, so when the post-processing
   is slower than its input the queue, and the latency, grow for the whole run.
-- Stability: `stability/warp_error.py` on the frame on screen every 0.1 s (10 Hz), as for the models.
+- Stability: `stability/warp_error.py` on the frame on screen every 0.1 s (10 Hz), as for the models;
+  since 2026-12-02 also every 0.2 s (5 Hz, `slurm/display5hz.sbatch`: every other 10 Hz frame) and on
+  every output frame (`slurm/postproc-every-frame.sbatch`, below).
 - Peak memory: PyTorch's peak in the post-processing process.
 
 Outputs: `/bigtemp/bmz5ds/postproc/<config>/<run>/<model>/<variant>/` (`result.json`, `display10hz/`),
 with `result.json` and the stability summary copied to `outputs/phone/runs/<config>/<run>/<model>/postproc/<variant>/`.
+
+### Every output frame (untimed regeneration)
+
+The timed runs copy only the 10 Hz frames off the GPU (copying every frame would slow the pipeline
+being timed), so the full-rate output was never saved. `postprocess.py --every-frame` rebuilds it
+without the clock: the same input frames, head times and order (`--like` the timed `result.json`,
+which for a same-GPU run limits the inputs to those the model handed over: the trace's frames), so
+the same output frames, since they depend on nothing else. `--check` compares each frame the timed
+run kept with the regenerated one of the same output index (`regen.json`). A test on a Quadro RTX
+4000 (another GPU than the timed runs') differed by a mean 0.004-0.036 of 255; the job runs on an
+RTX 5080, as the timed runs did. Writes `<variant>/every_frame/` under `/bigtemp/bmz5ds/postproc/`:
+`lossless.mkv` + `lossless.json` (the stability input), `view.mp4` (H.264, CRF 16, at the output
+rate, to watch), `regen.json`, `stability/`. No timing is recorded.
+
+To copy the videos to another machine (one `view.mp4` per variant, the folder names give the server
+configuration, run, model and variant):
+
+```bash
+rsync -avm --include='*/' --include='view.mp4' --exclude='*' \
+  bmz5ds@portal.cs.virginia.edu:/bigtemp/bmz5ds/postproc/ ./postproc-videos/
+```

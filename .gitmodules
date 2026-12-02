@@ -7,3 +7,6 @@
 [submodule "MoVerse"]
 	path = MoVerse
 	url = https://github.com/Orange-3DV-Team/MoVerse.git
+[submodule "PanoWorld"]
+	path = PanoWorld
+	url = https://github.com/ostadabbas/PanoWorld.git

@@ -3,7 +3,6 @@ outputs/
 
 # Local-only material
 *.pdf
-PanoWorld/
 docker/.env
 docker/download_weights.log
 apptainer/config.env
