@@ -362,4 +362,5 @@ the time since the last chunk for MoVerse), and the output frame rate. The issue
    MoVerse's baseline fps likewise, two last digits); footnotes under the table give the old values.
 4. **Matrix-Game 4.0's latency starts at the game's frame capture.** When the camera trails the head
    (fast turns, the game's 90°/s cap), that delay appears in `camera_vs_head` (yaw RMS), not in the
-   latency.
+   latency. **Decided (user, 2026-12-02):** the latency stays head → output; the trailing is noted
+   in `results.md` (estimated in time from the recorded camera yaw), not added.

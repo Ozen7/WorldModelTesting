@@ -125,6 +125,17 @@ The six INFEASIBLE cells stay INFEASIBLE (below). Notes:
   and the model loading (`wall_s` minus both).
 - Peak memory is PyTorch's allocation, which is less than the whole GPU's use (the INFEASIBLE errors
   below give both).
+- **Matrix-Game 4.0's camera trails the head in fast turns; this is not in its latency** (noted, not
+  added; user, 2026-12-02: the latency is head → output). Its latency starts at the game's capture
+  time, but the game turns its camera at most 90° per simulation second (upstream's
+  `MaxDegreesPerSecond` in `game/src/CameraInput.h`, discarding the excess), and less in wall-clock
+  time when the game slows down for the model. How long ago the head was at the camera's yaw,
+  estimated from the recorded camera yaw against the head target: median 7 / 9 / 12 ms, while
+  turning faster than 20°/s 15 / 76 / 87 ms, p95 0.40 / 1.10 / 0.76 s (H100-NVL / A100-80GB /
+  A100-40GB; RTX-5080 8-bit: 8 ms, 73 ms, 1.12 s; movement trace on the H100: 10 ms, 36 ms,
+  0.86 s). Yaw RMS 6.9-10.5° (max 31-41°). MoVerse and the pre-generated models set their camera
+  from the head pose itself, so they have none; Matrix-Game 2.0's camera (mouse capped at ~16°/s)
+  likely trails too but its pose is not recorded (not computed).
 
 ## Movement trace (H100-NVL, 2026-11-26/29)
 
