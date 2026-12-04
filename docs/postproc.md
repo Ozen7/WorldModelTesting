@@ -77,6 +77,11 @@ RTX 5080, as the timed runs did. Writes `<variant>/every_frame/` under `/bigtemp
 `lossless.mkv` + `lossless.json` (the stability input), `view.mp4` (H.264, CRF 16, at the output
 rate, to watch), `regen.json`, `stability/`. No timing is recorded.
 
+`/bigtemp` is volatile. Everything there can be regenerated (the frame videos with
+`slurm/postproc-every-frame.sbatch`, the 10/5 Hz frames from them); the per-pair stability CSVs of
+every variant and sampling, the per-frame timing and the summaries are kept in git as CSV in
+`benchmarks/csv/` (`python3 docker/phone/export_csv.py benchmarks/csv`).
+
 To copy the videos to another machine (one `view.mp4` per variant, the folder names give the server
 configuration, run, model and variant):
 

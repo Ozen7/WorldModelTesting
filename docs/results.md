@@ -149,7 +149,7 @@ moving, 24.8 m, ending 9.4 m from the start). Same definitions as above.
 | HY-Pano 2.0 | 7031998 | rotation only | 0.34 ms (0.38) per view | — | 96 s | 0.0023 (0%) |
 | WorldMirror 2.0 | 7031997 | rotation + position | 0.97 ms (58.5) per view | — | 6.1 s | 0.0038 (0%; mostly empty frames) |
 | MoVerse | 7006793 | rotation + position | 0.62 s (0.68) | 10.3 of 16 (below) | — | 0.0328 (27%) |
-| Matrix-Game 2.0 | 7034117 (live) | rotation + W/S/A/D | 1.40 s (1.40) | 11.9 of 12 (at the cap) | — | pending (job 7042656) |
+| Matrix-Game 2.0 | 7034117 (live) | rotation + W/S/A/D | 1.40 s (1.40) | 11.9 of 12 (at the cap) | — | 0.0308 (1%) |
 | Matrix-Game 4.0 | 7031996 | rotation + forward/right | 0.14 s (0.15) | 38.8 of 40 (at the cap) | — | 0.0276 (0%) |
 
 - Latency and frame rate do not change with the trace; stability gets worse with the bigger head
@@ -254,10 +254,99 @@ interpolation), regenerated untimed on an RTX 5080 from the same inputs (`postpr
 frame); a held frame repeats, and the share of pairs showing one is given. Per frame compares frames
 1/fps apart, so it favours fast models; 10 Hz and 5 Hz compare every model over the same interval.
 
-Pending: jobs 7042656 (10 Hz of the Matrix-Game 2.0 walk run), 7042657 (5 Hz, 26 model runs and 61
-variants), 7042658 (per frame of the 61 variants; waits for an RTX 5080). The table is printed by
-`python3 docker/phone/comparable.py --stability-table outputs/phone/runs/*/[!p]*/*/comparable.json
-outputs/phone/runs/*/*/*/postproc/*/result.json outputs/phone/runs/RTX-5080/postproc-live-*/*/postproc_result.json`.
+Jobs 7042657 (5 Hz, adriatic02) and 7042658 (every output frame, nekomata01, RTX 5080), all 87 rc=0. The regenerated frames match the timed runs' saved frames: all 19 up2x variants bit for bit; the replayed interpolation variants within 1-4 of 255 (mean ≤ 0.002; RIFE in fp32 is not bit-reproducible); the same-GPU interpolation variants mean 0.006-0.025 of 255 with a few pixels up to 91 (their head times came over the FIFO at full precision, the regeneration uses the 4-decimal ones of comparable.json). Held frames at 5 Hz remain where a model delivers in bursts: MoVerse on the RTX-5080 (4 frames every ~0.9 s) 59% held.
+
+| Model | Config | Run | Variant | Per frame: mean / median / p95 (pairs, rate) | 10 Hz: mean / median / p95 (held) | 5 Hz: mean / median / p95 (held) |
+|---|---|---|---|---|---|---|
+| panoworld | A100-40GB | panoworld-6942866 | — | 0.0046 / 0.0051 / 0.0099 (300, 30.0 fps) | 0.0086 / 0.0078 / 0.0137 (0%) | 0.0151 / 0.0121 / 0.0230 (0%) |
+| panoworld | A100-40GB | panoworld-6942866 | up2x | 0.0081 / 0.0082 / 0.0132 (300, 30.0 fps) | 0.0084 / 0.0086 / 0.0135 (0%) | 0.0112 / 0.0101 / 0.0165 (0%) |
+| panoworld | A100-80GB | panoworld-6942867 | — | 0.0045 / 0.0050 / 0.0097 (300, 30.0 fps) | 0.0085 / 0.0076 / 0.0147 (0%) | 0.0137 / 0.0118 / 0.0232 (0%) |
+| panoworld | A100-80GB | panoworld-6942867 | up2x | 0.0078 / 0.0078 / 0.0130 (300, 30.0 fps) | 0.0081 / 0.0083 / 0.0131 (0%) | 0.0108 / 0.0097 / 0.0160 (0%) |
+| panoworld | H100-NVL | panoworld-6942868 | — | 0.0047 / 0.0051 / 0.0098 (300, 30.0 fps) | 0.0086 / 0.0076 / 0.0132 (0%) | 0.0144 / 0.0119 / 0.0248 (0%) |
+| panoworld | H100-NVL | panoworld-6942868 | up2x | 0.0081 / 0.0082 / 0.0133 (300, 30.0 fps) | 0.0084 / 0.0087 / 0.0135 (0%) | 0.0113 / 0.0102 / 0.0160 (0%) |
+| panoworld | H100-NVL | panoworld-alyx-p43-0602-30s-7031999 | — | 0.0037 / 0.0029 / 0.0086 (900, 30.0 fps) | 0.0070 / 0.0065 / 0.0113 (0%) | 0.0139 / 0.0101 / 0.0288 (0%) |
+| hyworld-qwen | A100-80GB | hyworld-pano-6942759 | — | 0.0021 / 0.0022 / 0.0027 (300, 30.0 fps) | 0.0025 / 0.0025 / 0.0034 (0%) | 0.0029 / 0.0027 / 0.0044 (0%) |
+| hyworld-qwen | A100-80GB | hyworld-pano-6942759 | up2x | 0.0037 / 0.0039 / 0.0046 (300, 30.0 fps) | 0.0039 / 0.0040 / 0.0047 (1%) | 0.0043 / 0.0042 / 0.0062 (0%) |
+| hyworld-qwen | H100-NVL | hyworld-pano-6942760 | — | 0.0022 / 0.0023 / 0.0028 (300, 30.0 fps) | 0.0025 / 0.0025 / 0.0035 (0%) | 0.0030 / 0.0028 / 0.0049 (0%) |
+| hyworld-qwen | H100-NVL | hyworld-pano-6942760 | up2x | 0.0038 / 0.0041 / 0.0047 (300, 30.0 fps) | 0.0040 / 0.0042 / 0.0050 (1%) | 0.0045 / 0.0043 / 0.0062 (0%) |
+| hyworld-qwen | H100-NVL | hyworld-pano-alyx-p43-0602-30s-7031998 | — | 0.0019 / 0.0021 / 0.0028 (900, 30.0 fps) | 0.0023 / 0.0023 / 0.0041 (0%) | 0.0042 / 0.0025 / 0.0065 (0%) |
+| worldmirror | RTX-5080 | worldmirror-6942739 | — | 0.0026 / 0.0025 / 0.0041 (300, 30.0 fps) | 0.0037 / 0.0028 / 0.0086 (0%) | 0.0054 / 0.0033 / 0.0137 (0%) |
+| worldmirror | A100-40GB | worldmirror-6942742 | — | 0.0026 / 0.0025 / 0.0040 (300, 30.0 fps) | 0.0037 / 0.0028 / 0.0085 (0%) | 0.0054 / 0.0032 / 0.0135 (0%) |
+| worldmirror | A100-40GB | worldmirror-6942742 | up2x | 0.0051 / 0.0054 / 0.0065 (300, 30.0 fps) | 0.0063 / 0.0059 / 0.0112 (0%) | 0.0080 / 0.0062 / 0.0181 (0%) |
+| worldmirror | A100-80GB | worldmirror-6942743 | — | 0.0026 / 0.0025 / 0.0040 (300, 30.0 fps) | 0.0037 / 0.0028 / 0.0085 (0%) | 0.0054 / 0.0032 / 0.0135 (0%) |
+| worldmirror | A100-80GB | worldmirror-6942743 | up2x | 0.0051 / 0.0054 / 0.0065 (300, 30.0 fps) | 0.0063 / 0.0059 / 0.0111 (0%) | 0.0080 / 0.0062 / 0.0181 (0%) |
+| worldmirror | H100-NVL | worldmirror-6942744 | — | 0.0026 / 0.0025 / 0.0041 (300, 30.0 fps) | 0.0037 / 0.0028 / 0.0086 (0%) | 0.0055 / 0.0033 / 0.0135 (0%) |
+| worldmirror | H100-NVL | worldmirror-6942744 | up2x | 0.0051 / 0.0054 / 0.0065 (300, 30.0 fps) | 0.0063 / 0.0059 / 0.0104 (0%) | 0.0080 / 0.0061 / 0.0176 (0%) |
+| worldmirror | H100-NVL | worldmirror-alyx-p43-0602-30s-7031997 | — | 0.0024 / 0.0000 / 0.0113 (900, 30.0 fps) | 0.0038 / 0.0000 / 0.0168 (0%) | 0.0066 / 0.0000 / 0.0240 (0%) |
+| worldmirror | same GPU | postproc-live-7035547 (live) | up2x | 0.0052 / 0.0055 / 0.0065 (300, 30.0 fps) | 0.0063 / 0.0060 / 0.0097 (0%) | 0.0079 / 0.0062 / 0.0159 (0%) |
+| moverse | RTX-5080 | moverse-6942753 | — | 0.0334 / 0.0282 / 0.0866 (48, 4.2 fps) | 0.0117 / 0.0001 / 0.0509 (69%) | 0.0135 / 0.0001 / 0.0502 (59%) |
+| moverse | A100-40GB | moverse-6942754 | — | 0.0307 / 0.0258 / 0.0710 (64, 5.6 fps) | 0.0140 / 0.0001 / 0.0664 (59%) | 0.0208 / 0.0162 / 0.0732 (45%) |
+| moverse | A100-40GB | moverse-6942754 | up2x | 0.0338 / 0.0282 / 0.0716 (64, 5.6 fps) | 0.0186 / 0.0079 / 0.0586 (50%) | 0.0256 / 0.0234 / 0.0769 (35%) |
+| moverse | A100-40GB | moverse-6942754 | interp60 | 0.0047 / 0.0038 / 0.0114 (600, 59.9 fps) | 0.0170 / 0.0138 / 0.0428 (6%) | 0.0274 / 0.0228 / 0.0719 (4%) |
+| moverse | A100-40GB | moverse-6942754 | interp90 | 0.0035 / 0.0030 / 0.0088 (900, 90.1 fps) | 0.0168 / 0.0136 / 0.0469 (7%) | 0.0265 / 0.0228 / 0.0709 (4%) |
+| moverse | A100-40GB | moverse-6942754 | up2x+interp60 | 0.0052 / 0.0042 / 0.0125 (600, 59.9 fps) | 0.0147 / 0.0111 / 0.0385 (3%) | 0.0245 / 0.0225 / 0.0564 (3%) |
+| moverse | A100-40GB | moverse-6942754 | up2x+interp90 | 0.0040 / 0.0034 / 0.0092 (900, 90.1 fps) | 0.0119 / 0.0090 / 0.0317 (3%) | 0.0214 / 0.0176 / 0.0470 (2%) |
+| moverse | A100-80GB | moverse-6942755 | — | 0.0268 / 0.0251 / 0.0459 (68, 6.3 fps) | 0.0130 / 0.0001 / 0.0405 (56%) | 0.0184 / 0.0136 / 0.0533 (43%) |
+| moverse | A100-80GB | moverse-6942755 | up2x | 0.0294 / 0.0279 / 0.0478 (68, 6.3 fps) | 0.0168 / 0.0123 / 0.0458 (44%) | 0.0261 / 0.0245 / 0.0549 (28%) |
+| moverse | A100-80GB | moverse-6942755 | interp60 | 0.0042 / 0.0037 / 0.0097 (600, 59.9 fps) | 0.0155 / 0.0137 / 0.0351 (6%) | 0.0240 / 0.0224 / 0.0429 (4%) |
+| moverse | A100-80GB | moverse-6942755 | interp90 | 0.0032 / 0.0030 / 0.0070 (900, 90.1 fps) | 0.0158 / 0.0139 / 0.0349 (5%) | 0.0241 / 0.0223 / 0.0434 (4%) |
+| moverse | A100-80GB | moverse-6942755 | up2x+interp60 | 0.0049 / 0.0043 / 0.0106 (600, 59.9 fps) | 0.0136 / 0.0095 / 0.0377 (3%) | 0.0236 / 0.0215 / 0.0445 (3%) |
+| moverse | A100-80GB | moverse-6942755 | up2x+interp90 | 0.0037 / 0.0034 / 0.0079 (900, 90.1 fps) | 0.0111 / 0.0082 / 0.0275 (2%) | 0.0195 / 0.0167 / 0.0429 (2%) |
+| moverse | H100-NVL | moverse-6942756 | — | 0.0245 / 0.0229 / 0.0511 (108, 10.3 fps) | 0.0196 / 0.0159 / 0.0529 (28%) | 0.0288 / 0.0244 / 0.0677 (4%) |
+| moverse | H100-NVL | moverse-6942756 | up2x | 0.0276 / 0.0255 / 0.0568 (108, 10.3 fps) | 0.0235 / 0.0235 / 0.0486 (12%) | 0.0300 / 0.0275 / 0.0598 (2%) |
+| moverse | H100-NVL | moverse-6942756 | interp60 | 0.0055 / 0.0043 / 0.0128 (600, 59.9 fps) | 0.0211 / 0.0178 / 0.0513 (3%) | 0.0248 / 0.0199 / 0.0479 (2%) |
+| moverse | H100-NVL | moverse-6942756 | interp90 | 0.0041 / 0.0035 / 0.0096 (900, 90.1 fps) | 0.0209 / 0.0182 / 0.0509 (3%) | 0.0250 / 0.0199 / 0.0487 (2%) |
+| moverse | H100-NVL | moverse-6942756 | up2x+interp60 | 0.0064 / 0.0053 / 0.0142 (600, 59.9 fps) | 0.0158 / 0.0120 / 0.0394 (1%) | 0.0251 / 0.0224 / 0.0502 (1%) |
+| moverse | H100-NVL | moverse-6942756 | up2x+interp90 | 0.0048 / 0.0042 / 0.0106 (900, 90.1 fps) | 0.0133 / 0.0101 / 0.0348 (1%) | 0.0232 / 0.0210 / 0.0485 (1%) |
+| moverse | H100-NVL | moverse-alyx-p43-0602-30s-7006793 | — | 0.0419 / 0.0392 / 0.0779 (316, 10.3 fps) | 0.0328 / 0.0351 / 0.0774 (27%) | 0.0471 / 0.0417 / 0.0976 (3%) |
+| moverse | same GPU | postproc-live-7034114 (live) | interp90 | 0.0028 / 0.0025 / 0.0063 (900, 90.1 fps) | 0.0109 / 0.0086 / 0.0280 (14%) | 0.0186 / 0.0168 / 0.0491 (9%) |
+| moverse | same GPU | postproc-live-7034539 (live) | interp60 | 0.0040 / 0.0032 / 0.0097 (600, 59.9 fps) | 0.0129 / 0.0100 / 0.0333 (14%) | 0.0223 / 0.0180 / 0.0698 (10%) |
+| matrix-game-2 | A100-40GB | matrix-game-2-7031990 | — | 0.0330 / 0.0353 / 0.0560 (116, 12.0 fps) | 0.0339 / 0.0359 / 0.0559 (3%) | 0.0422 / 0.0463 / 0.0567 (2%) |
+| matrix-game-2 | A100-40GB | matrix-game-2-7031990 | up2x | 0.0358 / 0.0367 / 0.0586 (116, 12.0 fps) | 0.0364 / 0.0380 / 0.0620 (2%) | 0.0448 / 0.0476 / 0.0646 (0%) |
+| matrix-game-2 | A100-40GB | matrix-game-2-7031990 | interp60 | 0.0101 / 0.0078 / 0.0254 (580, 59.9 fps) | 0.0302 / 0.0319 / 0.0495 (2%) | 0.0385 / 0.0421 / 0.0521 (2%) |
+| matrix-game-2 | A100-40GB | matrix-game-2-7031990 | interp90 | 0.0081 / 0.0071 / 0.0204 (870, 90.1 fps) | 0.0300 / 0.0322 / 0.0500 (1%) | 0.0386 / 0.0421 / 0.0519 (0%) |
+| matrix-game-2 | A100-40GB | matrix-game-2-7031990 | up2x+interp60 | 0.0101 / 0.0094 / 0.0201 (580, 59.9 fps) | 0.0311 / 0.0314 / 0.0502 (1%) | 0.0397 / 0.0424 / 0.0533 (0%) |
+| matrix-game-2 | A100-40GB | matrix-game-2-7031990 | up2x+interp90 | 0.0078 / 0.0076 / 0.0147 (870, 90.1 fps) | 0.0290 / 0.0283 / 0.0515 (0%) | 0.0387 / 0.0397 / 0.0566 (0%) |
+| matrix-game-2 | A100-80GB | matrix-game-2-7031991 | — | 0.0335 / 0.0336 / 0.0575 (116, 12.0 fps) | 0.0342 / 0.0346 / 0.0583 (3%) | 0.0435 / 0.0489 / 0.0591 (2%) |
+| matrix-game-2 | A100-80GB | matrix-game-2-7031991 | up2x | 0.0366 / 0.0359 / 0.0607 (116, 12.0 fps) | 0.0368 / 0.0371 / 0.0606 (2%) | 0.0458 / 0.0484 / 0.0637 (0%) |
+| matrix-game-2 | A100-80GB | matrix-game-2-7031991 | interp60 | 0.0103 / 0.0082 / 0.0264 (580, 59.9 fps) | 0.0309 / 0.0318 / 0.0523 (2%) | 0.0392 / 0.0424 / 0.0521 (2%) |
+| matrix-game-2 | A100-80GB | matrix-game-2-7031991 | interp90 | 0.0083 / 0.0073 / 0.0197 (870, 90.1 fps) | 0.0309 / 0.0318 / 0.0523 (2%) | 0.0392 / 0.0424 / 0.0521 (2%) |
+| matrix-game-2 | A100-80GB | matrix-game-2-7031991 | up2x+interp60 | 0.0103 / 0.0094 / 0.0206 (580, 59.9 fps) | 0.0311 / 0.0303 / 0.0553 (1%) | 0.0404 / 0.0416 / 0.0566 (0%) |
+| matrix-game-2 | A100-80GB | matrix-game-2-7031991 | up2x+interp90 | 0.0080 / 0.0075 / 0.0151 (870, 90.1 fps) | 0.0298 / 0.0259 / 0.0546 (0%) | 0.0400 / 0.0409 / 0.0595 (0%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-7031992 | — | 0.0326 / 0.0331 / 0.0537 (116, 12.0 fps) | 0.0321 / 0.0338 / 0.0543 (6%) | 0.0397 / 0.0429 / 0.0555 (4%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-7031992 | up2x | 0.0350 / 0.0348 / 0.0601 (116, 12.0 fps) | 0.0348 / 0.0348 / 0.0627 (5%) | 0.0446 / 0.0467 / 0.0645 (2%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-7031992 | interp60 | 0.0101 / 0.0079 / 0.0254 (580, 59.9 fps) | 0.0293 / 0.0311 / 0.0502 (4%) | 0.0370 / 0.0394 / 0.0511 (2%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-7031992 | interp90 | 0.0081 / 0.0072 / 0.0189 (870, 90.1 fps) | 0.0291 / 0.0303 / 0.0501 (3%) | 0.0374 / 0.0403 / 0.0518 (0%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-7031992 | up2x+interp60 | 0.0098 / 0.0090 / 0.0196 (580, 59.9 fps) | 0.0299 / 0.0304 / 0.0528 (3%) | 0.0385 / 0.0384 / 0.0537 (0%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-7031992 | up2x+interp90 | 0.0076 / 0.0073 / 0.0144 (870, 90.1 fps) | 0.0281 / 0.0265 / 0.0535 (0%) | 0.0377 / 0.0383 / 0.0560 (0%) |
+| matrix-game-2 | H100-NVL | matrix-game-2-alyx-p43-0602-30s-7034117 | — | 0.0302 / 0.0295 / 0.0508 (356, 12.0 fps) | 0.0308 / 0.0306 / 0.0518 (1%) | 0.0364 / 0.0380 / 0.0545 (1%) |
+| matrix-game-4 | RTX-5080 | matrix-game-4-rtx5080-6942810 | — | 0.0152 / 0.0117 / 0.0326 (329, 39.3 fps) | 0.0210 / 0.0181 / 0.0398 (0%) | 0.0249 / 0.0211 / 0.0466 (0%) |
+| matrix-game-4 | A100-40GB | matrix-game-4-6942750 | — | 0.0164 / 0.0121 / 0.0389 (276, 38.6 fps) | 0.0212 / 0.0173 / 0.0410 (1%) | 0.0254 / 0.0205 / 0.0516 (0%) |
+| matrix-game-4 | A100-40GB | matrix-game-4-6942750 | up2x | 0.0168 / 0.0129 / 0.0380 (276, 38.6 fps) | 0.0170 / 0.0130 / 0.0380 (0%) | 0.0205 / 0.0172 / 0.0401 (0%) |
+| matrix-game-4 | A100-40GB | matrix-game-4-6942750 | interp60 | 0.0080 / 0.0057 / 0.0241 (620, 59.9 fps) | 0.0194 / 0.0156 / 0.0399 (2%) | 0.0238 / 0.0188 / 0.0488 (0%) |
+| matrix-game-4 | A100-40GB | matrix-game-4-6942750 | interp90 | 0.0058 / 0.0041 / 0.0192 (930, 90.1 fps) | 0.0197 / 0.0156 / 0.0426 (1%) | 0.0229 / 0.0176 / 0.0489 (0%) |
+| matrix-game-4 | A100-40GB | matrix-game-4-6942750 | up2x+interp60 | 0.0082 / 0.0060 / 0.0237 (620, 59.9 fps) | 0.0116 / 0.0092 / 0.0292 (5%) | 0.0167 / 0.0131 / 0.0339 (0%) |
+| matrix-game-4 | A100-40GB | matrix-game-4-6942750 | up2x+interp90 | 0.0061 / 0.0044 / 0.0182 (930, 90.1 fps) | 0.0110 / 0.0083 / 0.0278 (2%) | 0.0167 / 0.0132 / 0.0363 (0%) |
+| matrix-game-4 | A100-80GB | matrix-game-4-6942751 | — | 0.0155 / 0.0118 / 0.0349 (299, 38.9 fps) | 0.0207 / 0.0172 / 0.0394 (0%) | 0.0247 / 0.0212 / 0.0459 (0%) |
+| matrix-game-4 | A100-80GB | matrix-game-4-6942751 | up2x | 0.0157 / 0.0125 / 0.0336 (299, 38.9 fps) | 0.0161 / 0.0126 / 0.0345 (0%) | 0.0195 / 0.0158 / 0.0363 (0%) |
+| matrix-game-4 | A100-80GB | matrix-game-4-6942751 | interp60 | 0.0079 / 0.0060 / 0.0236 (616, 59.9 fps) | 0.0191 / 0.0157 / 0.0377 (0%) | 0.0231 / 0.0195 / 0.0413 (0%) |
+| matrix-game-4 | A100-80GB | matrix-game-4-6942751 | interp90 | 0.0058 / 0.0043 / 0.0177 (924, 90.1 fps) | 0.0191 / 0.0157 / 0.0376 (0%) | 0.0231 / 0.0193 / 0.0414 (0%) |
+| matrix-game-4 | A100-80GB | matrix-game-4-6942751 | up2x+interp60 | 0.0081 / 0.0063 / 0.0223 (616, 59.9 fps) | 0.0108 / 0.0089 / 0.0257 (5%) | 0.0162 / 0.0133 / 0.0312 (0%) |
+| matrix-game-4 | A100-80GB | matrix-game-4-6942751 | up2x+interp90 | 0.0059 / 0.0046 / 0.0173 (924, 90.1 fps) | 0.0104 / 0.0080 / 0.0263 (3%) | 0.0156 / 0.0127 / 0.0318 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-6942752 | — | 0.0142 / 0.0102 / 0.0343 (405, 40.0 fps) | 0.0199 / 0.0174 / 0.0356 (0%) | 0.0238 / 0.0202 / 0.0441 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-6942752 | up2x | 0.0148 / 0.0112 / 0.0324 (405, 40.0 fps) | 0.0152 / 0.0118 / 0.0327 (0%) | 0.0185 / 0.0152 / 0.0366 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-6942752 | interp60 | 0.0095 / 0.0072 / 0.0260 (607, 59.9 fps) | 0.0185 / 0.0158 / 0.0336 (0%) | 0.0223 / 0.0192 / 0.0411 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-6942752 | interp90 | 0.0069 / 0.0053 / 0.0202 (911, 90.1 fps) | 0.0189 / 0.0149 / 0.0360 (0%) | 0.0236 / 0.0188 / 0.0449 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-6942752 | up2x+interp60 | 0.0099 / 0.0078 / 0.0250 (607, 59.9 fps) | 0.0110 / 0.0090 / 0.0271 (4%) | 0.0158 / 0.0130 / 0.0325 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-6942752 | up2x+interp90 | 0.0072 / 0.0056 / 0.0192 (911, 90.1 fps) | 0.0107 / 0.0086 / 0.0276 (6%) | 0.0152 / 0.0123 / 0.0319 (0%) |
+| matrix-game-4 | H100-NVL | matrix-game-4-alyx-p43-0602-30s-7031996 | — | 0.0213 / 0.0195 / 0.0394 (1174, 40.0 fps) | 0.0276 / 0.0244 / 0.0450 (0%) | 0.0353 / 0.0306 / 0.0571 (0%) |
+| matrix-game-4 | same GPU | postproc-live-7034540 (live) | up2x | 0.0186 / 0.0165 / 0.0352 (187, 37.9 fps) | 0.0150 / 0.0132 / 0.0350 (20%) | 0.0204 / 0.0184 / 0.0381 (0%) |
+| matrix-game-4 | same GPU | postproc-live-7034540 (live) | interp60 | 0.0074 / 0.0056 / 0.0214 (597, 59.9 fps) | 0.0179 / 0.0151 / 0.0349 (0%) | 0.0218 / 0.0194 / 0.0365 (0%) |
+| matrix-game-4 | same GPU | postproc-live-7034540 (live) | interp90 | 0.0054 / 0.0041 / 0.0161 (890, 90.1 fps) | 0.0172 / 0.0133 / 0.0369 (0%) | 0.0211 / 0.0167 / 0.0406 (0%) |
+| matrix-game-4 | same GPU | postproc-live-7034540 (live) | up2x+interp60 | 0.0068 / 0.0049 / 0.0203 (596, 59.9 fps) | 0.0096 / 0.0080 / 0.0265 (16%) | 0.0152 / 0.0126 / 0.0331 (3%) |
+| matrix-game-4 | same GPU | postproc-live-7034540 (live) | up2x+interp90 | 0.0048 / 0.0035 / 0.0147 (892, 90.1 fps) | 0.0090 / 0.0075 / 0.0232 (12%) | 0.0146 / 0.0139 / 0.0287 (3%) |
+
+Printed by `python3 docker/phone/comparable.py --stability-table $(ls outputs/phone/runs/*/*/*/comparable.json | grep -v /postproc-live-) outputs/phone/runs/*/*/*/postproc/*/result.json outputs/phone/runs/RTX-5080/postproc-live-*/*/postproc_result.json`. The full-rate post-processed videos: `/bigtemp/bmz5ds/postproc/<config>/<run>/<model>/<variant>/every_frame/view.mp4` (all 61 in `/bigtemp/bmz5ds/wmt-postproc-videos.tar`).
 
 ## Results
 

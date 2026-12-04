@@ -249,6 +249,7 @@ Decided so far (user, 2026-11-26):
   (diagnostic replays, no reported number changes). If it cannot be found, the user asked for the
   median instead of the mean; the reported latency is already the median, and it equals the
   delayed value too (every later frame keeps the delay), so that fallback goes back to the user.
+  **Decided (user, 2026-12-02): left as measured and labeled**; no further investigation.
 - **Stability (user, 2026-12-02)**: per frame, 10 Hz and 5 Hz are all reported; the user analyses
   the data, no headline sampling is chosen here.
 - Work on step 5, the movement round, PanoWorld's views and this round runs without check-ins,
