@@ -54,6 +54,12 @@ A cell ends in one of three states:
   other change to make a model fit. Settings in the authors' own published command stay: PanoWorld
   runs its quick-start with `--offload_diffusion_model` (the 2B diffusion model waits in CPU RAM
   while the text encoder and decoder use the GPU; user's decision, 2026-11-16).
+- **Exception (user, 2026-12-04): WorldMirror reconstructs at `--target-size 518` from 16 of
+  Messy_Room's 32 images**, below upstream's defaults (`target_size=952`, all images;
+  `hyworld2/worldrecon/pipeline.py`). The model is not penalized for its input size: inputs can be
+  downscaled before serving. At 952 px, 16 images need 25.8 GiB and 32 images do not fit in 40 GB
+  (`benchmarks/a100-40gb/worldmirror_amp.json`, cougar01), so at upstream's defaults the RTX-5080
+  and A100-40GB cells would not fit.
 - Quantization (user's rule, refined 2026-11-16): only a configuration the model's authors
   ship (Matrix-Game 4.0's `rtx5080` preset: FP8 linear layers, attention unchanged), only where
   the released default is INFEASIBLE, and never below half the released size. **No
@@ -156,7 +162,8 @@ These files stay in `benchmarks/` unchanged.
 4. The 24 runs with stability: **done 2026-11-17** (jobs 6942739-6942868). Results, errors and the
    summary: [`results.md`](results.md); per-pair CSVs and timing JSONs in `benchmarks/<gpu>/`.
 5. Fix or label the measurement differences under "Open issues" below: **urgent** (user,
-   2026-11-26), started 2026-11-29. The report focuses on three metrics: latency (head input →
+   2026-11-26), started 2026-11-29, **done 2026-11-30** ("Comparable measurements" in
+   [`results.md`](results.md)). The report focuses on three metrics: latency (head input →
    image output), throughput (effective fps) and image quality, **one definition per metric**.
    **This is user-focused work: every metric is taken from the end user's perspective (what the
    viewer sees and when), not from inside the pipeline** (user, 2026-11-29).
@@ -185,10 +192,13 @@ These files stay in `benchmarks/` unchanged.
    - Camera trailing the head (issue 4): computed as a secondary datapoint.
    - A new "comparable measurements" table in `results.md`; the current table stays.
    - Effective fps = total frames shown during the live run ÷ the session time (from t = 0 to the
-     end of the trace; model loading and warm-up are before t = 0).
+     end of the trace; model loading and warm-up are before t = 0). As computed
+     (`docker/phone/comparable.py`, stated in `results.md`): (frames shown − 1) ÷ (last shown −
+     first shown).
    - **Each model's frame-rate cap is noted, and every effective fps says whether it is at the cap
      (the model keeps up; its spare capacity does not show) or below it (limited by the GPU).**
-     Caps: Matrix-Game 2.0 12 fps (our mapping: 1/12 s of head motion per frame), Matrix-Game 4.0
+     Caps: Matrix-Game 2.0 12 fps (our mapping: 1/12 s of head motion per frame; upstream also
+     writes its videos at 12 fps, `utils/visualize.py`), Matrix-Game 4.0
      40 fps (upstream's game capture rate, `--fps 40`), MoVerse 16 fps (Wan 2.1's native rate;
      each chunk starts as soon as the last one is done, so it scales with the GPU). Raising a cap
      would change the released configuration or our mapping: not planned; interpolation on the
@@ -197,7 +207,8 @@ These files stay in `benchmarks/` unchanged.
      on the CPU, so they reflect each node's CPU: **discarded**. The views are re-timed on the GPU,
      with the same code as HY-Pano's, together with the upscaling/interpolation runs.
 
-Next, not started (user's direction, 2026-11-16): the same metrics on upscaled, interpolated, and
+Next (user's direction, 2026-11-16), **done 2026-11-30 to 12-02** ("Upscaling and interpolation on
+the local RTX 5080" in [`results.md`](results.md)): the same metrics on upscaled, interpolated, and
 upscaled + interpolated versions of each model's frames. Only after step 5 (user, 2026-11-26).
 Decided so far (user, 2026-11-26):
 
@@ -250,19 +261,22 @@ Decided so far (user, 2026-11-26):
   median instead of the mean; the reported latency is already the median, and it equals the
   delayed value too (every later frame keeps the delay), so that fallback goes back to the user.
   **Decided (user, 2026-12-02): left as measured and labeled**; no further investigation.
+- **Exception (user, 2026-12-04): Matrix-Game 2.0 on the RTX 5080 with the VAE encoder and CLIP
+  moved to the CPU after the start image** (one line, `benchmark.py --offload-encoders`), run as a
+  labeled datapoint. The cell stays INFEASIBLE everywhere it is reported; the note says it is
+  infeasible as written but feasible with a one-line change.
 - **Stability (user, 2026-12-02)**: per frame, 10 Hz and 5 Hz are all reported; the user analyses
   the data, no headline sampling is chosen here.
 - Work on step 5, the movement round, PanoWorld's views and this round runs without check-ins,
-  stopping only on problems; everything is logged in [`worklog.md`](worklog.md). Not designed yet: how the latencies
-  add up with real-time interpolation and upscaling on the local GPU (frame transfer from the
-  server, waiting for the next frame at chunk boundaries, what the RTX-5080 cells mean when the
-  model and the post-processing share that GPU). To be thought through with the user before
-  anything is built or run.
-- Drafts written, not built or run: `docker/postproc/Dockerfile` = `apptainer/postproc.def`,
-  `apptainer/postproc/build.sh`, `apptainer/postproc/download.sh` (pinned, SHA256-checked).
+  stopping only on problems; everything is logged in [`worklog.md`](worklog.md). The design
+  questions listed here on 2026-11-26 (frame transfer from the server, waiting for the next frame
+  at chunk boundaries, the same-GPU RTX-5080 cells) were settled by the decisions above.
+- Built and used for every post-processing run: `docker/postproc/Dockerfile` =
+  `apptainer/postproc.def`, `apptainer/postproc/build.sh`, `apptainer/postproc/download.sh`
+  (pinned, SHA256-checked).
 
 Also next (user, 2026-11-26): a **movement trace**, run on one H100-NVL for all six models after
-step 5. Only the MoVerse pilot has run; the other five wait.
+step 5. **Done 2026-11-26/29**: all six ran ("Movement trace" in [`results.md`](results.md)).
 
 - Trace `alyx-p43-0602-30s` (`outputs/phone/alyx-p43-0602-30s/`, plot in `trace.png`): Alyx player
   43, 6:02-6:32, real head rotation (pitch −50° to +56°, yaw −71° to +130°) plus a **synthetic
@@ -299,18 +313,18 @@ step 5. Only the MoVerse pilot has run; the other five wait.
   measures MoVerse outside its scene, not walking inside it. WorldMirror's Messy_Room
   reconstruction will run into the same limit (expect mostly empty renders). Matrix-Game 2.0 and
   4.0 generate or render open worlds and are not limited this way.
-- **To decide before the other five runs:** keep the walk as it is (leaving the scene is then a
-  reported property of the scaffold models), or keep it inside the scene, e.g. a walk bounded to
-  about 1-1.5 m from the start (turning back at the edge) or a lower speed, used for every model so
-  they stay comparable. Also open: the measurement fixes of step 5 apply to these runs too (for
-  example, how far each model's camera or position trails the trace should be reported with the
-  latency, as for Matrix-Game 4.0's camera in issue 4; Matrix-Game 2.0's `A` key does not move,
-  `docs/motion-input.md`).
+- **Decided (user, 2026-11-29): the walk stays as it is**; leaving the scene is a reported property
+  of the scaffold models (the alternative was a walk bounded to about 1-1.5 m from the start, or a
+  lower speed). Step 5's definitions apply to these runs too (Matrix-Game 2.0 ran live, job
+  7034117; Matrix-Game 4.0's camera trailing is given for the movement run in `results.md`).
+  Matrix-Game 2.0's `A` key does not move (`docs/motion-input.md`).
 
 ## Open issues (urgent, user 2026-11-26)
 
 Found by tracing every number in `results.md` back to its JSON in `benchmarks/<gpu>/` (checked on
-the H100 rows). Nothing is fixed yet. Changing how a model is measured needs the user's approval
+the H100 rows). Status (2026-12-04): issues 1 and 2 are handled by step 5's comparable
+measurements ([`results.md`](results.md); the original table stays as measured), issue 3 was fixed
+2026-11-29, issue 4 decided 2026-12-02. Changing how a model is measured needs the user's approval
 (run rules: "measured exactly as before"). Corrected or recomputed numbers go into new files or
 into `results.md` with their source, never over an existing result.
 

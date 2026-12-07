@@ -88,7 +88,7 @@ Raw numbers in `benchmarks/a100-sxm4-80gb/moverse_*.json`.
 
 The DiT is ~78% of each chunk; rendering the Gaussian scaffold takes 1.6 ms. For comparison,
 the MoVerse paper reports 8 fps on an RTX 4090 (not run here). The peak of 14–18 GB fits a
-40 GB A100 easily (not tried).
+40 GB A100 easily (it ran there: job 6942754 on cheetah01; see [results.md](results.md)).
 
 Pose check (`poses`): with the 454 px focal length at 832 px width, turning right by 10° moves
 the scaffold render 79.8 px left and turning left 10° moves it right, as the convention in

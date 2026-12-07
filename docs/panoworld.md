@@ -42,7 +42,8 @@ and about 7 minutes per 5 s clip.
 
   Peak memory: **38.2 GiB** for the whole GPU (nvidia-smi), 37.2 GiB reserved by PyTorch in
   pass 2 (26.6/28.3 GiB in pass 1). With upstream's diffusion-model offload this is under
-  40 GB, so an A100 40 GB may fit with about 1.8 GiB to spare (not tried).
+  40 GB, so an A100 40 GB may fit with about 1.8 GiB to spare. It did: job 6942866 on cheetah01,
+  38.9 GiB of 39.5 (see [results.md](results.md)).
 - **Head-motion view** (same job): 301 views of 854×480 at 90° FOV, steered by the head trace's
   yaw and pitch (position ignored: a 360° video is one viewpoint). The 5.8 s clip (93 frames at
   16 fps) plays forward and back to cover the 10 s trace. Cutting each view out of the ERP frame

@@ -69,6 +69,19 @@ The load log shows `Loaded 1545/1593 keys`. The 48 keys it skips are all
 `rope.periods` buffers, which the model computes when it is constructed. Every learned
 weight in the checkpoint is loaded.
 
+## In the study
+
+`slurm/worldmirror.sbatch` runs `docker/phone/worldmirror_look_around.py`: it reconstructs the
+bundled Messy_Room scene once, in upstream precision (`enable_bf16=False`), then renders the
+Gaussian scene at every pose of the head trace. Results: [results.md](results.md).
+
+**Below upstream's defaults (user's decision, 2026-12-04):** the reconstruction uses 16 of
+Messy_Room's 32 images (`--views 16`) at `--target-size 518` (518×350). Upstream's defaults are
+`target_size=952` and all images (`hyworld2/worldrecon/pipeline.py`, `DOCUMENTATION.md`). The model
+is not penalized for its input size, since inputs can be downscaled before serving. At 952 px, 16
+images need 25.8 GiB and 32 images do not fit in 40 GB (`benchmarks/a100-40gb/worldmirror_amp.json`,
+cougar01), so at upstream's defaults the RTX-5080 and A100-40GB cells would not fit.
+
 ## What the image changes from upstream
 
 Nothing in the HY-World source is edited. The image:

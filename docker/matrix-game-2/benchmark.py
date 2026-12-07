@@ -219,6 +219,9 @@ if args.live:
               "step_latency_s": [round(s["done"] - s["start"], 3) for s in steps if "done" in s]}
     steps.clear(); t_mark.clear(); final_video.clear()
     session.update(warmup=False, live=True)
+    if args.offload_encoders:          # the live session encodes its start image again: back to the GPU,
+        torch.cuda.empty_cache()       # moved to the CPU again before its first step (scripted_action)
+        game.vae.to(game.device, game.weight_dtype)
 
 torch.cuda.reset_peak_memory_stats()
 t_gen = now()

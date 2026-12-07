@@ -12,6 +12,10 @@ and `pillow` (`requirements.txt`), and works on a GPU or, slowly, on the CPU.
 ## Input
 
 - A directory of frames (PNG or JPEG), all the same size, saved before any video encoding.
+- Or a losslessly encoded video (`--video`, e.g. FFV1, or H.264 at `-qp 0` in RGB), decoded with
+  `ffmpeg`/`ffprobe`, which must be on the PATH (they are not in `requirements.txt`). Every run
+  in this study uses this: its `lossless.mkv`, with its `lossless.json` as `--poses` (entry i is
+  frame i; `file` is optional).
 - A pose/timestamp file giving the display order (recommended):
 
   ```json
@@ -35,13 +39,17 @@ python warp_error.py --sanity --image frames/000000.png --out out/sanity
 # A sequence
 python warp_error.py --frames frames --poses frames.json --out out/stability \
     --label "matrix-game-4 A100-80GB job 1234"
+
+# A lossless video (as every run in this study)
+python warp_error.py --video run/lossless.mkv --poses run/lossless.json --out out/stability
 ```
 
 Options: `--height` (evaluation height, default 512; aspect ratio kept), `--device`
 (`cuda`/`cpu`, default automatic), `--torch-home` (where torchvision keeps the RAFT weights,
 about 20 MB, downloaded on first use from download.pytorch.org), `--fps`.
 
-On the UVA cluster it runs in `worldmirror.sif`, which has the pinned versions:
+On the UVA cluster it runs in `worldmirror.sif`, which has the pinned versions (the
+post-processed variants ran in `postproc.sif`, with the same torch 2.7.1 and torchvision 0.22.1):
 
 ```bash
 # from the repo root; paths are the container's (/outputs, /phone, ...), as for the other scripts

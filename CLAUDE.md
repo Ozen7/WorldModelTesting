@@ -93,7 +93,9 @@ results from it count for none of them.
    size; both results kept and labeled. **No self-applied quantization** (user, 2026-11-16: it
    changes performance in ways the authors didn't intend); without an authors' preset,
    INFEASIBLE is final. Settings in the authors' published command stay (PanoWorld's
-   `--offload_diffusion_model`, user's decision 2026-11-16). **Image rebuilds** (incl. newer torch builds) are
+   `--offload_diffusion_model`, user's decision 2026-11-16). WorldMirror reconstructs at
+   `--target-size 518` from 16 of Messy_Room's 32 images, below upstream's defaults (952 px, all
+   images): user's decision 2026-12-04, input size is a serving choice. **Image rebuilds** (incl. newer torch builds) are
    approved where an image can't run on a configuration's GPU: rebuild the existing image in
    place (keep the old `.sif` with a date suffix), document it in the guide, and use it on all
    four configurations. Other dependency changes still need the user.
@@ -114,7 +116,8 @@ results from it count for none of them.
 | Matrix-Game 4.0, Ancient Egypt, `--preset realtime` | streaming | `matrix-game-4.sif` | `docs/matrix-game-4.md` |
 
 Measured numbers live in the guides, `benchmarks/<gpu>/` and `docs/results.md`. **The 24-cell matrix
-is complete (2026-11-17):** 18 OK (one at 8-bit), 6 INFEASIBLE, none FAILED; summary at the top of
+is complete (2026-11-17):** 20 OK (one at 8-bit), 4 INFEASIBLE (plus Matrix-Game 4.0's bf16
+attempt on the RTX-5080, before its 8-bit preset), none FAILED; summary at the top of
 `docs/results.md`.
 
 ## Motion input

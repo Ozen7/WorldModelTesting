@@ -1,5 +1,10 @@
 # Setup notes: Matrix-Game 4.0 and MoVerse
 
+> **Historical (October 2026).** Both models were later approved despite the weight cap (user,
+> 2026-11-05), installed in Apptainer images and run on all four GPU configurations; see
+> [matrix-game-4.md](matrix-game-4.md), [moverse.md](moverse.md) and [results.md](results.md).
+> These notes are kept as the pre-install record.
+
 Both exceed the 20 GB weight budget, so neither is installed. These notes record
 what each needs on this machine (RTX 4070 Ti Super 16 GB, 64 GB RAM, Docker
 Desktop on WSL2) and the risks found while reading the code. Sizes are from the

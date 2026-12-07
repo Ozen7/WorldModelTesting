@@ -97,7 +97,8 @@ first 25 left out as warm-up):
 | Peak GPU memory | 12.7 GiB allocated (13.3 reserved) while streaming, 20.1 GiB while loading; 20.7 GiB for the whole GPU incl. the game's OpenGL context |
 | Startup (T5 encode + DiT load from `/bigtemp`, stream init, game start) | 97 + 3 + 8 s |
 
-The peak of 21 GB means the 40 GB A100 should fit it; not tried yet.
+The peak of 21 GB means the 40 GB A100 should fit it; it did (job 6942750 on cheetah01, OK; see
+[results.md](results.md)).
 
 ### Head motion (same job)
 

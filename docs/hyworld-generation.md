@@ -48,7 +48,7 @@ Three Compose services under the `hyworld` profile (they are left out of plain
 | Service | Image | Contents |
 |---|---|---|
 | `hyworld` | `worldmodels/hyworld` (`docker/hyworld/Dockerfile`) | The shared worldgen + worldrecon environment from upstream's README: Python 3.11, PyTorch 2.7.1/CUDA 12.8, FlashAttention-2, requirements + `requirements_git.txt` (nerfview, fused-ssim, spz, pytorch3d, MoGe), the MaskGaussian gsplat build, and the Recast navmesh extension. Includes the `run_worldgen` stage runner. |
-| `hyworld-pano` | `worldmodels/hyworld-pano` (`docker/hyworld-pano/Dockerfile`) | HY-Pano 2.0's separate environment from `hyworld2/panogen/README.md`: Python 3.10, PyTorch 2.7.1/CUDA 11.8. Separate because its pins conflict with worldgen's (transformers 4.57 vs 5.2, numpy 2.2 vs 1.26). |
+| `hyworld-pano` | `worldmodels/hyworld-pano` (`docker/hyworld-pano/Dockerfile`) | HY-Pano 2.0's separate environment from `hyworld2/panogen/README.md`: Python 3.10, PyTorch 2.7.1/CUDA 11.8 as upstream specifies (the study's `hyworld-pano.sif` was rebuilt with the CUDA 12.8 build on 2026-11-16, see below). Separate because its pins conflict with worldgen's (transformers 4.57 vs 5.2, numpy 2.2 vs 1.26). |
 | `vllm` | `vllm/vllm-openai:v0.11.2` (upstream image) | Serves Qwen3-VL-8B for the *plan* and *render* stages. |
 
 All three mount `HF_CACHE_DIR` (default `E:\weights\hf-cache`) as the Hugging Face cache,

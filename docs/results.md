@@ -15,7 +15,7 @@ All 24 cells were attempted, every one pinned to its node (`slurm/submit.sh`), o
 | HY-Pano 2.0 | INFEASIBLE | INFEASIBLE | OK | OK |
 | WorldMirror 2.0 | OK | OK | OK | OK |
 | MoVerse | OK | OK | OK | OK |
-| Matrix-Game 2.0 | INFEASIBLE | OK | OK | OK |
+| Matrix-Game 2.0 | INFEASIBLE (feasible with a one-line change, datapoint only⁵) | OK | OK | OK |
 | Matrix-Game 4.0 | INFEASIBLE (bf16) → OK (8-bit, authors' `rtx5080` preset) | OK | OK | OK |
 
 - **RTX 5080: available.** nekomata01 and nekomata02 (partition `gpu`, GRES
@@ -43,8 +43,8 @@ All 24 cells were attempted, every one pinned to its node (`slurm/submit.sh`), o
   consistency check masks 99.9996% of a noise frame.
 - **Cross-GPU stability** (datapoints, see "Cross-configuration notes"): identical to four
   decimals for WorldMirror on all four GPUs and nearly so for HY-Pano and PanoWorld (pre-built
-  content, the same poses); Matrix-Game 2.0 generates different videos on the two A100s from
-  identical inputs (0.0322-0.0339); MoVerse and Matrix-Game 4.0 make more frames on faster GPUs
+  content, the same poses); Matrix-Game 2.0 generates different videos on the two A100s
+  (0.0322-0.0339; its runs are not seeded, so each draws different noise); MoVerse and Matrix-Game 4.0 make more frames on faster GPUs
   and their warping error falls with speed (MoVerse 0.0334 → 0.0245, Matrix-Game 4.0 0.0164 →
   0.0142).
 - **Hard to compare:**
@@ -104,7 +104,8 @@ table under "Results" stays as measured; where the two differ, this one is the c
 | Matrix-Game 4.0 | A100-80GB | 6942751 | 0.19 s (0.23) | 29.1 of 40 (below) | — | 20.1 GiB | 0.0207 / 0.0172 / 0.0394 (0%) |
 | Matrix-Game 4.0 | H100-NVL | 6942752 | 0.14 s (0.14) | 39.8 of 40 (at the cap) | — | 20.2 GiB | 0.0199 / 0.0174 / 0.0356 (0%) |
 
-The six INFEASIBLE cells stay INFEASIBLE (below). Notes:
+The four INFEASIBLE cells, and Matrix-Game 4.0's bf16 attempt on the RTX-5080, stay INFEASIBLE
+(below). Notes:
 
 - **Matrix-Game 2.0 is now measured live** (`benchmark.py --live`, the way Matrix-Game 4.0 is): a
   throwaway warm-up session, then each step starts once its 1 s of head motion has passed and the
@@ -125,6 +126,11 @@ The six INFEASIBLE cells stay INFEASIBLE (below). Notes:
   and the model loading (`wall_s` minus both).
 - Peak memory is PyTorch's allocation, which is less than the whole GPU's use (the INFEASIBLE errors
   below give both).
+- **WorldMirror runs below upstream's defaults** (user's decision, 2026-12-04): it reconstructs
+  Messy_Room from 16 of its 32 images at `--target-size 518` (518×350); upstream's defaults are 952
+  px and all images. Input size is treated as a serving choice. At 952 px, 16 images need 25.8 GiB
+  and 32 do not fit in 40 GB (`benchmarks/a100-40gb/worldmirror_amp.json`, cougar01), so at
+  upstream's defaults the RTX-5080 and A100-40GB cells would not fit.
 - **Matrix-Game 4.0's camera trails the head in fast turns; this is not in its latency** (noted, not
   added; user, 2026-12-02: the latency is head → output). Its latency starts at the game's capture
   time, but the game turns its camera at most 90° per simulation second (upstream's
@@ -253,6 +259,10 @@ interpolation), regenerated untimed on an RTX 5080 from the same inputs (`postpr
 10 Hz frames. **10 Hz / 5 Hz**: the frame on screen every 0.1 / 0.2 s (5 Hz = every other 10 Hz
 frame); a held frame repeats, and the share of pairs showing one is given. Per frame compares frames
 1/fps apart, so it favours fast models; 10 Hz and 5 Hz compare every model over the same interval.
+The "rate" in the per-frame column is 1 / the median gap between consecutive frames' times
+(`stability/warp_error.py`), which for a model that delivers in chunks is the rate within a chunk,
+not its average: Matrix-Game 4.0 on the A100-40GB shows 38.6 fps there but averages 26.7 fps (its
+effective fps in the comparable table is 26.4).
 
 Jobs 7042657 (5 Hz, adriatic02) and 7042658 (every output frame, nekomata01, RTX 5080), all 87 rc=0. The regenerated frames match the timed runs' saved frames: all 19 up2x variants bit for bit; the replayed interpolation variants within 1-4 of 255 (mean ≤ 0.002; RIFE in fp32 is not bit-reproducible); the same-GPU interpolation variants mean 0.006-0.025 of 255 with a few pixels up to 91 (their head times came over the FIFO at full precision, the regeneration uses the 4-decimal ones of comparable.json). Held frames at 5 Hz remain where a model delivers in bursts: MoVerse on the RTX-5080 (4 frames every ~0.9 s) 59% held.
 
@@ -409,6 +419,19 @@ Older results from cougar01 (`benchmarks/a100-40gb/`) and the user's PC
 
 ## INFEASIBLE and FAILED cells
 
+- **⁵ Matrix-Game 2.0 on the RTX-5080 is INFEASIBLE as written; a one-line change makes it fit
+  (user's exception, 2026-12-04, datapoint only; the cell stays INFEASIBLE).** Upstream's
+  `inference_streaming.py:77` keeps the VAE encoder and CLIP (~2.4 GB) on the GPU for the whole
+  session, although only the start image uses them (lines 111 and 115). Moving them to the CPU after
+  that, `self.vae.to("cpu")` (`benchmark.py --offload-encoders`, `OFFLOAD=1` in
+  `slurm/matrix-game-2.sbatch`; upstream's file is not edited), is the only change. First run
+  7051983 (nekomata01): the 30-step benchmark passed; the live head run FAILED on a bug in our
+  runner (after the warm-up session the encoder was still on the CPU when the live session encoded
+  its start image), fixed in `benchmark.py`. Rerun 7055523 (nekomata01, 2026-12-05), all steps
+  rc=0: latency 2.77 s median (p95 3.23) under the common display rule, 10.7 of 12 fps (below the
+  cap), PyTorch peak 14.5 GiB of 15.47; steady 1.08 s per 12-frame step (11.1 frames/s, DiT 0.75 s,
+  VAE decode 0.33 s); warp error per frame 0.0333 / 0.0342 / 0.0556 (116 pairs). For comparison,
+  without the change on the other GPUs: 1.82 / 1.72 / 1.67 s (A100-40GB / A100-80GB / H100-NVL).
 - **Matrix-Game 2.0, RTX-5080** (job 6942745, 2026-11-16): INFEASIBLE with upstream's default
   session (`max_num_output_frames` 360, no offloading). Both the 30-step benchmark and the head run
   stopped in the VAE decoder's first decode (`demo_utils/vae_block3.py`, a 3D convolution):
@@ -493,10 +516,15 @@ Stability differences between configurations are datapoints (docs/plan.md), not 
 nondeterminism.
 
 - **Matrix-Game 2.0, A100-40GB vs A100-80GB** (jobs 6942746 and 6942747): the same start image,
-  the same per-frame actions (the head trace's `actions.json`), seed 0, the same image and
-  settings, both sm_80, yet the generated videos differ from the first frame on: mean absolute
-  difference 7.9 (of 255) in frame 0, 26.8 in frame 9, 68.7 in the last (117 frames, no frame
-  identical). The warping errors differ accordingly (0.0339 vs 0.0322 mean). Head-to-display lag is
+  the same per-frame actions (the head trace's `actions.json`), the same image and settings, both
+  sm_80, and the generated videos differ from the first frame on: mean absolute difference 7.9 (of
+  255) in frame 0, 26.8 in frame 9, 68.7 in the last (117 frames, no frame identical). The cause
+  (found 2026-12-04): the runs are not seeded. `docker/matrix-game-2/benchmark.py` passes `seed=0`,
+  but upstream applies it only in `inference_streaming.py`'s `main()` (`set_seed`), which the
+  benchmark bypasses, and the noise is drawn on the GPU, whose default seed differs per process. So
+  every Matrix-Game 2.0 run (all configurations, live runs included) draws different noise; the
+  difference is not the GPU. The warping errors differ accordingly (0.0339 vs 0.0322 mean); across
+  all Matrix-Game 2.0 runs on the default trace they stay within 0.0322-0.0339. Head-to-display lag is
   higher on the faster card (2.06 vs 1.82 s) because its third step took 1.14 s and a 12 fps player
   only catches up slowly; the other steps were 0.81-0.85 s (A100-40GB: 0.89-0.93 s).
 - **WorldMirror 2.0**: a fixed scene rendered at the same poses gives the same warping error to four

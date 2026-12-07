@@ -9,9 +9,13 @@ recorded VR head trace (Who Is Alyx dataset).
 - Plan and rules: [docs/plan.md](docs/plan.md)
 - Results table: [docs/results.md](docs/results.md)
 
-Models run with their released precision and default inference configuration: nothing is
-quantized, offloaded or downscaled to make it fit. A run that runs out of memory is recorded
-as INFEASIBLE, any other failure as FAILED.
+Models run with their released precision and default inference configuration; nothing is
+quantized, offloaded or downscaled by us to make it fit. A run that runs out of memory is
+recorded as INFEASIBLE, any other failure as FAILED. The exceptions, each labeled in the results
+(details in [docs/plan.md](docs/plan.md)): Matrix-Game 4.0 on the RTX 5080 also runs its
+authors' 8-bit `rtx5080` preset after the bf16 default ran out of memory; PanoWorld keeps the
+`--offload_diffusion_model` of its authors' quick-start command; WorldMirror reconstructs at 518
+px from 16 images instead of upstream's 952 px default (user's decision).
 
 ## Models
 
@@ -24,8 +28,9 @@ as INFEASIBLE, any other failure as FAILED.
 | **Matrix-Game 2.0** (Skywork) | Interactive video world model driven by mouse and WASD | streaming | 11.8 GB | [docs/matrix-game-2.md](docs/matrix-game-2.md) |
 | **Matrix-Game 4.0** (Skywork) | A low-poly game re-rendered live by a video model | streaming | 24.4 GB | [docs/matrix-game-4.md](docs/matrix-game-4.md) |
 
-HY-World 2.0's full world generation (panorama → 3D world) is set up but not run: it needs
-about 154 GB more weights and several large GPUs.
+HY-World 2.0's full world generation (panorama → 3D world) is out of scope and not run: it
+needs about 154 GB more weights and several large GPUs. Its Docker setup from an earlier plan is
+still in `docker/hyworld/`.
 
 ## Running
 
