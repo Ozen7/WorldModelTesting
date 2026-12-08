@@ -22,6 +22,7 @@ panoworld,H100-NVL,panoworld-6942868,,6942868,alyx-p43-0500,pre-generated,,,,,,,
 panoworld,H100-NVL,panoworld-alyx-p43-0602-30s-7031999,,7031999,alyx-p43-0602-30s,pre-generated,,,,,,,,309.3,0.2378,0.2596,31.91
 worldmirror,H100-NVL,worldmirror-6942744,,6942744,alyx-p43-0500,pre-generated,,,,,,,,8.55,2.44,2.6,14.95
 worldmirror,H100-NVL,worldmirror-alyx-p43-0602-30s-7031997,,7031997,alyx-p43-0602-30s,pre-generated,,,,,,,,6.11,0.97,58.47,14.95
+matrix-game-2,RTX-5080,matrix-game-2-offload-7055523,,7055523,alyx-p43-0500,streaming,2.7664,3.2313,2.7214,3.2313,10.69,12.0,False,,,,14.53
 matrix-game-4,RTX-5080,matrix-game-4-rtx5080-6942810,,6942810,alyx-p43-0500,streaming,0.1632,0.1778,0.1639,0.1917,31.97,40.0,False,,,,10.85
 moverse,RTX-5080,moverse-6942753,,6942753,alyx-p43-0500,streaming,1.2952,1.6461,1.2808,1.6515,4.41,16.0,False,,,,13.76
 worldmirror,RTX-5080,worldmirror-6942739,,6942739,alyx-p43-0500,pre-generated,,,,,,,,10.06,2.89,3.01,12.16

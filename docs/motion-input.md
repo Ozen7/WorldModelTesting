@@ -33,6 +33,8 @@ Players 42 and up were recorded at a steady 90 Hz; earlier players drop to 10–
 
 ## 2. Make the traces
 
+Both traces are tracked in git (`motion.json`, `capture.json`, `matrix-game/actions.json`; the
+rest of `outputs/` is ignored), so this is only needed for a new window. They were made with
 `scripts/headset_to_actions.py`, from the repo root (`/datasets` and `/phone` are
 `$DATASETS_DIR` and `outputs/phone`):
 

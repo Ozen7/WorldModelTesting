@@ -126,7 +126,8 @@ never the scene (user's framing, 2026-10-26).
   `outputs/phone/a100/alyx-p43-0500/motion.json` (30 Hz: yaw, pitch, position in metres; no
   roll). In this window the head moves only ±20 cm (the player mostly stands). The movement
   runs use `TRACE=alyx-p43-0602-30s` (30 s, real head rotation plus a synthetic seeded walk).
-  `outputs/` is git-ignored: `docs/motion-input.md` regenerates both traces.
+  Both traces are tracked in git (the rest of `outputs/` is ignored); `docs/motion-input.md`
+  regenerates them.
 - `scripts/headset_to_actions.py` makes `motion.json` and Matrix-Game 2.0's
   `actions.json` (calibrated mapping: mouse capped at 0.1 ≈ 16 °/s, 0.05 when tilting up, one
   axis per latent frame; details in `docs/motion-input.md`).
@@ -156,5 +157,5 @@ other machines.
   they came from, "not run" or "untested" where it applies.
 - `results/<gpu>/`: the runs' timing JSONs, stability summaries and per-pair CSVs, copied from
   `outputs/` (`slurm/README.md`); `results/csv/`: `scripts/export_csv.py`'s export.
-  `outputs/`: everything the runs write (git-ignored).
+  `outputs/`: everything the runs write (git-ignored, except the two motion traces).
 - Commit or push only when the user asks.

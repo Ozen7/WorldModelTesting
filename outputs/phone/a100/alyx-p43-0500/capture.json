@@ -1,0 +1,26 @@
+{
+  "capture": {
+    "source": "Who Is Alyx",
+    "recording": "/datasets/who-is-alyx/players/43/2022-05-23/vr-controllers.csv",
+    "device": "HTC Vive Pro headset, OpenVR tracking",
+    "used": "head rotation (yaw, pitch); roll and position ignored"
+  },
+  "name": "alyx-p43-0500",
+  "window_s": [
+    300.0,
+    310.0
+  ],
+  "sample_rate_hz": 97.4,
+  "yaw_range_deg": [
+    -98.0,
+    1.1
+  ],
+  "pitch_range_deg": [
+    -28.0,
+    -7.1
+  ],
+  "matrix_game_steps": 10,
+  "matrix_game_frames": 117,
+  "dilation": 1.0,
+  "actions": "KQ KJQ KLQ JQ IJQ IQ IQ JQ JQ LQ"
+}

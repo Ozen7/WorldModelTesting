@@ -1,0 +1,96 @@
+{
+  "capture": {
+    "source": "Who Is Alyx",
+    "recording": "/datasets/who-is-alyx/players/43/2022-05-23/vr-controllers.csv",
+    "device": "HTC Vive Pro headset, OpenVR tracking",
+    "used": "head rotation (yaw, pitch) and a synthetic seeded move/stop walk (the recording has none); roll and position ignored"
+  },
+  "name": "alyx-p43-0602-30s",
+  "window_s": [
+    362.0,
+    392.0
+  ],
+  "sample_rate_hz": 97.4,
+  "yaw_range_deg": [
+    -70.8,
+    129.5
+  ],
+  "pitch_range_deg": [
+    -49.6,
+    56.3
+  ],
+  "matrix_game_steps": 30,
+  "matrix_game_frames": 357,
+  "dilation": 1.0,
+  "actions": "LA KLA KLQ KLW LW LW LW JS JS JS IJS ILD ID JD JD IJQ IWD KWD JWD KW KJW KW LW LW LW LSA KSA KSA JW KW",
+  "walk": {
+    "segments": [
+      {
+        "direction": "left",
+        "t0": 0.561,
+        "t1": 1.595
+      },
+      {
+        "direction": "forward",
+        "t0": 3.314,
+        "t1": 6.14
+      },
+      {
+        "direction": "back",
+        "t0": 7.55,
+        "t1": 10.009
+      },
+      {
+        "direction": "right",
+        "t0": 11.324,
+        "t1": 14.194
+      },
+      {
+        "direction": "forward-right",
+        "t0": 15.918,
+        "t1": 18.633
+      },
+      {
+        "direction": "forward",
+        "t0": 19.183,
+        "t1": 21.643
+      },
+      {
+        "direction": "forward",
+        "t0": 22.406,
+        "t1": 24.489
+      },
+      {
+        "direction": "back-left",
+        "t0": 25.439,
+        "t1": 27.284
+      },
+      {
+        "direction": "forward",
+        "t0": 27.827,
+        "t1": 30.0
+      }
+    ],
+    "settings": {
+      "mode": "random",
+      "seed": 0,
+      "speed_m_s": 1.4,
+      "move_s": [
+        1.0,
+        3.0
+      ],
+      "stop_s": [
+        0.5,
+        2.0
+      ],
+      "ramp_s": 0.3
+    },
+    "walked_m": 24.83,
+    "end_pos_m": [
+      7.61,
+      -0.21,
+      5.59
+    ],
+    "moving_s": 20.46
+  }
+}

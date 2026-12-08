@@ -85,8 +85,9 @@ passed into the containers as `HF_TOKEN`, is never printed, and is deleted after
 ## 4. Motion traces
 
 The jobs replay `outputs/phone/a100/alyx-p43-0500/motion.json` (and, with
-`TRACE=alyx-p43-0602-30s`, the movement trace). `outputs/` is git-ignored: make both with
-`scripts/headset_to_actions.py` as in [motion-input.md](motion-input.md#2-make-the-traces).
+`TRACE=alyx-p43-0602-30s`, the movement trace). Both come with the repo: they are the only files
+under `outputs/` that git tracks. To make them again, see
+[motion-input.md](motion-input.md#2-make-the-traces).
 
 ## 5. Check and run
 
