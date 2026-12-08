@@ -2,10 +2,10 @@
 into a Hugging Face cache (HF_HOME), so the upstream code finds them by repo ID with
 HF_HUB_OFFLINE=1:
 
-  apptainer/run_hyworld.sh download pano     # Qwen-Image-Edit-2509 + HY-Pano 2.0 LoRA (58.6 GB)
+  apptainer/hyworld/run.sh download pano     # Qwen-Image-Edit-2509 + HY-Pano 2.0 LoRA (58.6 GB)
 
-World generation (WorldNav, WorldStereo, 3DGS) was left out by the user's choice
-(2026-11-07); its weights are listed in docs/hyworld-generation.md.
+World generation (WorldNav, WorldStereo, 3DGS) is out of scope (user's choice, 2026-11-07;
+docs/hyworld-pano.md), so its weights are not downloaded.
 
 Only the files the code loads are fetched (allow patterns below). Each file's size is
 checked against the Hugging Face tree API after the download, and refs/main is pointed

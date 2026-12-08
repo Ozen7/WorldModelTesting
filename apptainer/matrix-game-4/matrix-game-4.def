@@ -1,0 +1,75 @@
+# Matrix-Game 4.0 for Apptainer: the model service (offline render and the server-side online
+# pipeline) plus the native low-poly game, built headless for EGL on an NVIDIA GPU. The browser
+# streaming stack (GStreamer sidecar, MediaMTX) is left out; the head-motion and benchmark
+# scripts in apptainer/matrix-game-4/ drive the game and the model directly.
+# Build with apptainer/matrix-game-4/build.sh (fakeroot, no sudo), which stages
+# Matrix-Game/Matrix-Game-4 and apptainer/matrix-game-4 as the build context.
+#
+# Upstream pins torch 2.12.0 with CUDA 13.2 wheels (cu132). The wheels bring their own CUDA
+# runtime, so only the host driver matters; TORCH_CUDA=cu130 selects the CUDA 13.0 build of
+# the same torch for older drivers.
+Bootstrap: docker
+From: ubuntu:24.04
+
+%arguments
+    TORCH_CUDA=cu132
+
+%files
+    Matrix-Game/Matrix-Game-4 /app
+    apptainer/matrix-game-4/requirements.lock.txt /opt/constraints.txt
+    apptainer/matrix-game-4/10_nvidia.json /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
+%environment
+    export VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+    # Apptainer's --nv puts the host's NVIDIA libraries (CUDA, EGL, GL) here.
+    export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
+%post
+    set -eu
+    # %post sees the host's /tmp and home directory. Keep every temporary file inside the image
+    # (build.sh also binds a scratch folder over /tmp), and never touch the real home.
+    export TMPDIR=/var/tmp/build HOME=/root XDG_CACHE_HOME=/root/.cache PIP_NO_CACHE_DIR=1
+    mkdir -p $TMPDIR
+    export DEBIAN_FRONTEND=noninteractive
+    # The build scratch is on NFS, where every file costs a round trip: skip dpkg's per-file
+    # fsync and the docs, man pages and translations (license files are kept).
+    echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/zz-unsafe-io
+    printf '%s\n' 'path-exclude=/usr/share/doc/*' 'path-include=/usr/share/doc/*/copyright' \
+        'path-exclude=/usr/share/man/*' 'path-exclude=/usr/share/info/*' \
+        'path-exclude=/usr/share/locale/*' 'path-exclude=/usr/share/lintian/*' \
+        > /etc/dpkg/dpkg.cfg.d/zz-excludes
+    apt-get update
+    # Python 3.12 is Ubuntu 24.04's own. python3-dev and build-essential: Triton compiles its
+    # launcher stubs at run time. The rest is upstream's game list (docs/installation.md).
+    apt-get install -y --no-install-recommends \
+        ca-certificates curl python3 python3-dev python3-venv \
+        build-essential cmake pkg-config libsdl2-dev libglew-dev libgl-dev libegl-dev \
+        libavcodec-dev libavformat-dev libavutil-dev ffmpeg \
+        libglvnd0 libegl1 libgl1 libopengl0
+    rm -rf /var/lib/apt/lists/*
+
+    # pip rather than uv: uv extracts every file into its cache and then links it, twice the
+    # file operations on NFS. --no-compile: no .pyc files (the image is read-only anyway).
+    python3.12 -m venv /opt/venv
+    export VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH
+    # Upstream README: torch first from the PyTorch index, then the package with its extras.
+    # The constraints file is the frozen result of the first build (empty means unpinned).
+    pip install --no-compile -c /opt/constraints.txt torch==2.12.0 torchvision==0.27.0 \
+        --index-url https://download.pytorch.org/whl/{{ TORCH_CUDA }}
+    cd /app
+    pip install --no-compile -c /opt/constraints.txt -e '.[inference,server,download,test]'
+    python -c "import torch, matrix_game; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
+
+    # The native game (CastleReferenceServer for the model service, MedievalCastleBBoxMap for
+    # local play/recording) and its unit tests.
+    BUILD_JOBS=16 bash scripts/build_game.sh
+    rm -rf game/build
+    ls -l game/bin
+
+    # Mount points for apptainer/matrix-game-4/run.sh
+    mkdir -p /weights/Matrix-Game-4.0 /outputs /phone /datasets /cache /scripts /benchmarks
+    rm -rf /var/tmp/build
+
+%runscript
+    cd /app
+    exec matrix-game "$@"

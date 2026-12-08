@@ -7,7 +7,7 @@
 #SBATCH -t 06:00:00
 #SBATCH -o outputs/slurm/%x-%j.out
 # Stability at 5 Hz (user, 2026-12-02): for each folder given (as the containers see it), keep every
-# other frame of its 10 Hz video (docker/phone/display_5hz.py: what is on screen every 0.2 s) and run
+# other frame of its 10 Hz video (scripts/display_5hz.py: what is on screen every 0.2 s) and run
 # stability/warp_error.py on it -> <dir>/display5hz/stability/. Model runs (/phone/runs/<config>/<run>/<model>)
 # use worldmirror.sif, as their 10 Hz stability did; post-processed variants (/pp/<config>/<run>/<model>/<variant>)
 # use postproc.sif, as theirs did, and their summary is copied next to the 10 Hz one under outputs/phone.
@@ -29,7 +29,7 @@ for r in "$@"; do
     /pp/*) img=postproc ;;
     *) img=worldmirror ;;
   esac
-  apptainer/run.sh $img python - "$r" < docker/phone/display_5hz.py \
+  apptainer/run.sh $img python - "$r" < scripts/display_5hz.py \
     && apptainer/run.sh $img python - --torch-home /torch-home --video "$r/display5hz/lossless.mkv" \
          --poses "$r/display5hz/lossless.json" --out "$r/display5hz/stability" \
          --label "${r#/*/} on screen every 0.2 s" < stability/warp_error.py \

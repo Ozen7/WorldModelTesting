@@ -1,6 +1,6 @@
 """Quick check of panoworld.sif on the GPU, without loading any model weights.
 
-    flock /bigtemp/bmz5ds/gpu.lock apptainer/run_panoworld.sh python - < apptainer/panoworld/check_gpu.py
+    apptainer/panoworld/run.sh python - < apptainer/panoworld/check_gpu.py
 
 Runs flash-attn on the GPU, imports transformer-engine, natten and decord, and checks that every
 weight file generate_pano.py --v3 will ask for resolves offline (HF_HUB_OFFLINE=1).

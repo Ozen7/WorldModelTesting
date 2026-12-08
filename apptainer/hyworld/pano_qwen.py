@@ -14,8 +14,8 @@ Instruments only (no upstream file is changed): times model load, LoRA load, pla
 prompt encoding, image latents, every denoising step (both CFG passes), VAE decode, and
 records peak GPU memory (torch allocator and nvidia-smi, sampled every 0.2 s).
 
-  flock /bigtemp/bmz5ds/gpu.lock apptainer/run_hyworld.sh hyworld-pano python /work/pano_qwen.py \
-      --image /data/messy_room/input.png --save /data/messy_room/panorama.png --offload group
+  apptainer/hyworld/run.sh hyworld-pano python /work/pano_qwen.py \
+      --image /data/messy_room/input.png --save /data/messy_room/panorama.png --offload none     # the study: upstream placement
 """
 import argparse
 import json

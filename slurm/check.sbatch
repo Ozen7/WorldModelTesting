@@ -14,12 +14,12 @@
 #   sbatch --nodelist=serval08 slurm/check.sbatch       # H100-NVL
 . slurm/common.sh
 mkdir -p outputs/matrix-game-4
-step mg4-torch    apptainer/run_matrix_game_4.sh python /scripts/gpu_check.py
-step mg4-egl-game apptainer/run_matrix_game_4.sh python /scripts/session.py --resources /weights/Matrix-Game-4.0 \
+step mg4-torch    apptainer/matrix-game-4/run.sh python /scripts/gpu_check.py
+step mg4-egl-game apptainer/matrix-game-4/run.sh python /scripts/session.py --resources /weights/Matrix-Game-4.0 \
                     --reference-only --preroll 1 --seconds 3 --out "/outputs/check-$GPU_TAG"
-step panoworld    apptainer/run_panoworld.sh python - < apptainer/panoworld/check_gpu.py
-step moverse      apptainer/run_moverse.sh python - --gsplat < slurm/gpu_check.py
-step hyworld-pano apptainer/run_hyworld.sh hyworld-pano python - < slurm/gpu_check.py
+step panoworld    apptainer/panoworld/run.sh python - < apptainer/panoworld/check_gpu.py
+step moverse      apptainer/moverse/run.sh python - --gsplat < slurm/gpu_check.py
+step hyworld-pano apptainer/hyworld/run.sh hyworld-pano python - < slurm/gpu_check.py
 step worldmirror  apptainer/run.sh worldmirror python - --gsplat < slurm/gpu_check.py
 step matrix-game-2 apptainer/run.sh matrix-game-2 python - < slurm/gpu_check.py
 finish

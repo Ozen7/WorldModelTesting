@@ -17,8 +17,8 @@ out=$HEAD_OUT/worldmirror
 mkdir -p "$HEAD_OUT_HOST/worldmirror"
 P=(); [[ $TRACE == "$DEFAULT_TRACE" ]] || P=(--use-position)
 step look-around apptainer/run.sh worldmirror python - --motion "$MOTION" "${P[@]}" --out "$out" \
-    < docker/phone/worldmirror_look_around.py \
-  && step stream apptainer/run.sh worldmirror python - worldmirror "$out" < docker/phone/make_stream.py \
+    < apptainer/worldmirror/worldmirror_look_around.py \
+  && step stream apptainer/run.sh worldmirror python - worldmirror "$out" < scripts/make_stream.py \
   && step realtime realtime "$out/stream.json" \
   && step stability stability "$out"
 finish

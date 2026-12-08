@@ -17,7 +17,7 @@ in=outputs/hyworld/messy_room/input.png
 [[ -f $in ]] || { mkdir -p "$(dirname "$in")"; cp HY-World-2.0/examples/worldrecon/realistic/Messy_Room/frame_0000.png "$in"; }
 out=$HEAD_OUT/hyworld-qwen
 mkdir -p "$HEAD_OUT_HOST/hyworld-qwen"
-step panorama apptainer/run_hyworld.sh hyworld-pano python /work/pano_qwen.py \
+step panorama apptainer/hyworld/run.sh hyworld-pano python /work/pano_qwen.py \
     --image /data/messy_room/input.png --save "$out/panorama.png" --json "$out/panorama_timing.json" --offload none \
   && step look-around apptainer/run.sh worldmirror python - --pano "$out/panorama.png" \
     --pano-timing "$out/panorama_timing.json" --motion "$MOTION" --out "$out" < apptainer/hyworld/pano_look_around.py \

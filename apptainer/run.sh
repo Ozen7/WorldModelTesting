@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Run one of the world-model images with Apptainer, for machines without Docker. It is the
-# counterpart of `docker compose run --rm <service>`: same mounts, same working directory.
+# Run worldmirror.sif, matrix-game-2.sif or postproc.sif with the project's mounts. The SLURM jobs
+# also use worldmirror.sif to run the shared scripts (scripts/, stability/), which need its pinned
+# torch, torchvision and ffmpeg. The other images have their own run.sh in apptainer/<model>/.
 #
 #   apptainer/run.sh worldmirror                Gradio app on 127.0.0.1:8081
 #   apptainer/run.sh matrix-game-2              interactive session: type actions per step

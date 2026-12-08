@@ -13,11 +13,10 @@ released precision and default settings only (no offloading or quantization to m
 | `A100-80GB` | cheetah04 |
 | `H100-NVL` | any H100 NVL node (`--gres=gpu:nvidia_h100_nvl:1`): serval06–09, serval03; the 24-cell matrix ran on serval08 |
 
-**Status (2026-11-16):** the job scripts follow the plan: one job per model and configuration,
-pinned with `--nodelist` by `slurm/submit.sh`, released settings only (`hyworld-pano` always runs
-with `--offload none`, `panoworld` with upstream's quick-start flags), every run in its own
-folder, every head-motion frame kept losslessly, and the stability metric as the last step.
-Matrix-Game 2.0 and WorldMirror have jobs of their own now.
+`slurm/submit.sh` places each job on its configuration. Every model job uses released settings
+only (`hyworld-pano` always runs with `--offload none`, `panoworld` with upstream's quick-start
+flags), writes into its own folder, keeps every head-motion frame losslessly, and ends with the
+stability metric. Setup (images, weights, traces): [`docs/apptainer.md`](../docs/apptainer.md).
 
 ```bash
 ssh portal.cs.virginia.edu
@@ -69,6 +68,12 @@ images and the weights are used where they are. Submit from the repo root (log p
   The trace is `outputs/phone/a100/alyx-p43-0500/motion.json`. Results from before the plan stay
   where they were (`outputs/phone/<gpu tag>/...`, `outputs/<model>/<gpu tag>/`).
 - Each job gets its own container `/tmp` (`/bigtemp/bmz5ds/tmp/slurm-<id>`, deleted at the end).
+- `outputs/` is git-ignored (11 GB: videos, lossless frames, logs). What goes into git is copied
+  by hand into `results/<gpu>/`: each run's timing JSONs (`<model>_head_<job>.json`,
+  `_bench…`, `_comparable…`), stability summaries (`<model>_stability…_<job>.json`) and per-pair
+  warping errors (`…_per_pair.csv`, one row per pair of consecutive frames). Then
+  `python3 scripts/export_csv.py results/csv` (on portal, standard library only) rewrites the
+  CSV export from the runs' folders (`outputs/phone/runs/`, `/bigtemp/bmz5ds/postproc/`).
 
 ## Run log
 

@@ -1,0 +1,50 @@
+# HY-Pano 2.0 (HY-World 2.0 panorama generation) for Apptainer. Build from a staged
+# copy of the repo with
+#   FAKEROOT=1 bash apptainer/hyworld/build.sh hyworld-pano
+# Python 3.10, PyTorch 2.7.1. Upstream (hyworld2/panogen/README.md) uses the CUDA 11.8 wheels,
+# which have no kernels for the RTX 5080 (sm_120); since 2026-11-16 the image uses the same torch
+# version's CUDA 12.8 wheels (user-approved rebuild). No CUDA extensions are compiled. Weights are not
+# in the image: apptainer/hyworld/run.sh mounts the Hugging Face cache at /root/.cache/huggingface.
+Bootstrap: docker
+From: nvidia/cuda:12.8.1-devel-ubuntu22.04
+
+%files
+    HY-World-2.0/hyworld2/panogen /app/hyworld2/panogen
+    HY-World-2.0/License.txt /app/License.txt
+    HY-World-2.0/hyworld2/panogen/requirements.txt /opt/requirements.txt
+    apptainer/hyworld/requirements.lock.txt /opt/constraints.txt
+    apptainer/worldmirror/NOTICE /app/NOTICE
+
+%environment
+    export UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR=/opt/python VIRTUAL_ENV=/opt/venv
+    export PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1
+    export HF_HOME=/root/.cache/huggingface
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    # curl: fetches uv
+    apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl git libgl1 libglib2.0-0
+    rm -rf /var/lib/apt/lists/*
+
+    curl -LsSf https://github.com/astral-sh/uv/releases/download/0.8.12/uv-x86_64-unknown-linux-gnu.tar.gz \
+        | tar -xz --strip-components=1 -C /usr/local/bin
+    export UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR=/opt/python VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH
+    uv venv --python 3.10 /opt/venv
+
+    uv pip install torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 \
+        --index-url https://download.pytorch.org/whl/cu128
+
+    # peft: diffusers' load_lora_weights (the HY-Pano 2.0 LoRA) needs it, but upstream's
+    # panogen/requirements.txt does not list it. Same version as the worldgen requirements.
+    uv pip install -r /opt/requirements.txt peft==0.18.1 -c /opt/constraints.txt
+
+    # Mount points for apptainer/hyworld/run.sh
+    mkdir -p /root/.cache/huggingface /data /phone /work
+    chmod 755 /root
+
+%runscript
+    cd /app/hyworld2/panogen
+    exec python pipeline_with_qwen_image.py "$@"

@@ -1,0 +1,67 @@
+# WorldMirror 2.0 (HY-World 2.0 reconstruction) for Apptainer. Build without root:
+#   FAKEROOT=1 bash apptainer/worldmirror/build.sh      (or: sbatch slurm/build.sbatch worldmirror)
+# gsplat's CUDA kernels are compiled for TORCH_CUDA_ARCH_LIST: 8.0 = A100, 8.9 = RTX 40,
+# 9.0 = H100, 12.0 = RTX 50 (9.0 and 12.0 added 2026-11-16 for the study's four GPUs; CUDA 12.8
+# is the first that compiles sm_120). Override with --build-arg TORCH_CUDA_ARCH_LIST=....
+Bootstrap: docker
+From: nvidia/cuda:12.8.1-devel-ubuntu22.04
+
+%arguments
+    TORCH_CUDA_ARCH_LIST=8.0;8.9;9.0;12.0
+
+%files
+    HY-World-2.0 /app
+    apptainer/worldmirror/requirements.lock.txt /opt/constraints.txt
+    apptainer/worldmirror/NOTICE /opt/NOTICE
+
+%environment
+    export UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR=/opt/python VIRTUAL_ENV=/opt/venv
+    export PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 GRADIO_ANALYTICS_ENABLED=False
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl ffmpeg git libgl1 libglib2.0-0
+    rm -rf /var/lib/apt/lists/*
+
+    curl -LsSf https://github.com/astral-sh/uv/releases/download/0.8.12/uv-x86_64-unknown-linux-gnu.tar.gz \
+        | tar -xz --strip-components=1 -C /usr/local/bin
+    export UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR=/opt/python VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH
+    uv venv --python 3.11 /opt/venv
+
+    uv pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+    python -c "import torch; assert torch.compiled_with_cxx11_abi()"
+    uv pip install "https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3+cu12torch2.7cxx11abiTRUE-cp311-cp311-linux_x86_64.whl"
+
+    # Only what worldrecon imports, held to the tested versions (requirements.lock.txt).
+    uv pip install -c /opt/constraints.txt \
+        numpy==1.26.4 opencv-python==4.10.0.84 matplotlib==3.10.3 scipy==1.14.1 \
+        pycolmap==3.10.0 moviepy==1.0.3 "gradio>=5,<6" \
+        einops huggingface_hub omegaconf onnxruntime pillow-heif plyfile requests \
+        safetensors tqdm trimesh \
+        ninja setuptools wheel
+
+    # %files copies the whole submodule; drop what reconstruction does not use.
+    rm -rf /app/.git /app/assets /app/examples/worldgen /app/hyworld2/panogen /app/gradio_demo_output
+
+    # The repo's gsplat variant, with the GLM headers its missing submodule should provide.
+    cp -r /app/hyworld2/worldgen/third_party/gsplat_maskgaussian /opt/gsplat
+    glm=/opt/gsplat/gsplat/cuda/csrc/third_party/glm
+    git init -q $glm
+    git -C $glm fetch -q --depth 1 https://github.com/g-truc/glm.git 33b4a621a697a305bc3a7610d290677b96beb181
+    git -C $glm checkout -q FETCH_HEAD
+    cd /opt/gsplat
+    TORCH_CUDA_ARCH_LIST="{{ TORCH_CUDA_ARCH_LIST }}" MAX_JOBS=8 \
+        uv pip install --no-build-isolation -c /opt/constraints.txt .
+
+    cp /opt/NOTICE /app/NOTICE
+    ln -s /weights/HY-World-2.0/skyseg.onnx /app/skyseg.onnx
+    # Mount points for apptainer/run.sh
+    mkdir -p /app/gradio_demo_output /weights/HY-World-2.0 /phone /datasets
+
+%runscript
+    cd /app
+    exec python -m hyworld2.worldrecon.gradio_app --pretrained_model_name_or_path /weights/HY-World-2.0 \
+        --host 127.0.0.1 --port 8081 "$@"

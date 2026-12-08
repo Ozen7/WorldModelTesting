@@ -5,7 +5,7 @@ A right turn must move the picture's content left; looking up must move it down.
 the image shift between the frames just before and after each ramp (phase correlation) and
 compares it with the camera pose the game reports.
 
-    apptainer/run_matrix_game_4.sh python /scripts/check_signs.py /outputs/<run>
+    apptainer/matrix-game-4/run.sh python /scripts/check_signs.py /outputs/<run>
 """
 import json
 import subprocess

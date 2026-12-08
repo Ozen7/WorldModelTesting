@@ -37,7 +37,7 @@ if [[ $TRACE == "$DEFAULT_TRACE" ]]; then TRACE_DIR=a100/$TRACE; TRACE_TAG=; els
 TRACE_HOST=$repo/outputs/phone/$TRACE_DIR                # motion.json, matrix-game/actions.json
 MOTION_HOST=$TRACE_HOST/motion.json
 MOTION=/phone/$TRACE_DIR/motion.json                    # the same file inside the containers
-[[ -f $MOTION_HOST ]] || { echo "missing $MOTION_HOST (docker/phone/headset_to_actions.py)" >&2; exit 2; }
+[[ -f $MOTION_HOST ]] || { echo "missing $MOTION_HOST (scripts/headset_to_actions.py)" >&2; exit 2; }
 
 # GPU_TAG: e.g. a100-sxm4-40gb, a100-pcie-40gb, h100-nvl. Head-motion output goes to
 # outputs/phone/<GPU_TAG>/alyx-p43-0500/<model>/, so runs on different GPUs never overwrite each other.
@@ -95,7 +95,7 @@ bench_step() {
 
 # realtime <stream.json inside the containers>: the side-by-side real-time replay (CPU only).
 realtime() {
-  apptainer/run.sh worldmirror python - --stream "$1" < docker/phone/realtime_video.py
+  apptainer/run.sh worldmirror python - --stream "$1" < scripts/realtime_video.py
 }
 
 # stability <run dir inside the containers>: temporal warping error of <dir>/lossless.mkv

@@ -26,6 +26,6 @@ flags=(--input_path assets/panotest/lobby.png
   --use_clip --v3 --disable_guardrails --offload_diffusion_model "$@")
 # The shared lock is for direct-SSH GPU servers; a SLURM job already has its GPU to itself.
 lock=(flock /bigtemp/bmz5ds/gpu.lock); [[ -z ${SLURM_JOB_ID:-} ]] || lock=()
-"${lock[@]}" "$repo/apptainer/run_panoworld.sh" python - --variant "$variant" \
+"${lock[@]}" "$repo/apptainer/panoworld/run.sh" python - --variant "$variant" \
   --notes "extra flags beyond upstream's quick-start: ${*:-none}" -- "${flags[@]}" \
   < "$here/profile_generate.py" 2>&1 | tee "$repo/outputs/panoworld/$variant/run.log"

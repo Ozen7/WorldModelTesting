@@ -56,8 +56,7 @@ post-processed variants ran in `postproc.sif`, with the same torch 2.7.1 and tor
 apptainer/run.sh worldmirror python - --frames /phone/... --out /phone/... < stability/warp_error.py
 ```
 
-On another machine, either the `worldmirror` Docker image (`docker/compose.yaml`) or a
-virtual environment:
+On another machine, in a virtual environment (the script has no cluster paths):
 
 ```bash
 python -m venv .venv && . .venv/bin/activate

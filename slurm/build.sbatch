@@ -24,8 +24,8 @@ mkdir -p "$SIF_DIR"
 echo "== build $img on $(hostname) at $(date -Is), staging in $SIF_DIR"
 t0=$(date +%s)
 case $img in
-  worldmirror)  FAKEROOT=1 bash apptainer/build.sh ;;
-  hyworld-pano) FAKEROOT=1 bash apptainer/build_hyworld.sh hyworld-pano ;;
+  worldmirror)  FAKEROOT=1 bash apptainer/worldmirror/build.sh ;;
+  hyworld-pano) FAKEROOT=1 bash apptainer/hyworld/build.sh hyworld-pano ;;
   moverse)      bash apptainer/moverse/build.sh ;;
   postproc)     bash apptainer/postproc/build.sh ;;
   *) echo "unknown image '$img'" >&2; exit 2 ;;

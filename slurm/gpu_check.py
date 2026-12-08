@@ -5,7 +5,7 @@ bf16 matmul, SDPA and grid_sample on the GPU. With --gsplat it also rasterizes a
 with gsplat, whose kernels are compiled into the image for fixed architectures (moverse.sif:
 8.0 only), so this is what fails on a GPU the image was not built for.
 
-    apptainer/run_moverse.sh python - --gsplat < slurm/gpu_check.py
+    apptainer/moverse/run.sh python - --gsplat < slurm/gpu_check.py
 """
 import sys
 

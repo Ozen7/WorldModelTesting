@@ -24,10 +24,10 @@ cp "$TRACE_HOST/matrix-game/actions.json" "$HEAD_OUT_HOST/matrix-game-2/"
 # self.vae.to("cpu") after upstream's inference_streaming.py:115). Not the released configuration:
 # Matrix-Game 2.0 on the RTX 5080 stays INFEASIBLE; this run is a labeled datapoint only.
 extra=(); [[ ${OFFLOAD:-0} == 1 ]] && extra=(--offload-encoders)
-mg2() { apptainer/run.sh matrix-game-2 python - "$@" "${extra[@]}" < docker/matrix-game-2/benchmark.py; }
+mg2() { apptainer/run.sh matrix-game-2 python - "$@" "${extra[@]}" < apptainer/matrix-game-2/benchmark.py; }
 bench_step bench mg2 --steps 30 --max-frames 360 --out "/outputs/$O/bench"
 step head  mg2 --actions "$out/actions.json" --max-frames 360 --lossless --live --out "$out" \
-  && step stream apptainer/run.sh worldmirror python - mg2 "$out" < docker/phone/make_stream.py \
+  && step stream apptainer/run.sh worldmirror python - mg2 "$out" < scripts/make_stream.py \
   && step realtime realtime "$out/stream.json" \
   && step stability stability "$out"
 finish

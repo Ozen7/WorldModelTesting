@@ -1,4 +1,4 @@
-# The versions in worldmirror.sif / the worldmirror Docker image, where the cluster runs it.
+# The versions in worldmirror.sif, where the cluster runs it.
 # Any CUDA build of torch works; pick the wheel index that matches your GPU, e.g.
 #   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
 torch==2.7.1

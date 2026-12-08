@@ -15,7 +15,7 @@ where any H100 NVL node may be used (user's decision; `--gres=gpu:nvidia_h100_nv
 
 | Label | Node (pinned) | GPU | Partition / GRES | Notes |
 |---|---|---|---|---|
-| `RTX-5080` | nekomata01 (nekomata02 is identical) | GeForce RTX 5080 16 GB, Blackwell sm_120 | `gpu` / `gpu:nvidia_geforce_rtx_5080:2` | 22 CPUs, 125 GB RAM per node. Available: test job 6942341 (2026-11-16) read `NVIDIA GeForce RTX 5080`, 16303 MiB, compute capability 12.0, driver 580.159.04, 360 W limit. The fallback (the user's RTX 4070 Ti Super, `RTX-4070TiS`) is not needed |
+| `RTX-5080` | nekomata01 (nekomata02 is identical) | GeForce RTX 5080 16 GB, Blackwell sm_120 | `gpu` / `gpu:nvidia_geforce_rtx_5080:2` | 22 CPUs, 125 GB RAM per node. Available: test job 6942341 (2026-11-16) read `NVIDIA GeForce RTX 5080`, 16303 MiB, compute capability 12.0, driver 580.159.04, 360 W limit |
 | `A100-40GB` | cheetah01 | A100-PCIE-40GB, sm_80 | `gpu` / `gpu:nvidia_a100-pcie-40gb:4` | 28 usable CPUs, 250 GB RAM; often shared with long jobs |
 | `A100-80GB` | cheetah04 | A100-SXM4-80GB, sm_80 | `gpu` / `gpu:a100:4` | SXM: higher power limit and clocks than the PCIe card, so A100 differences are not only memory |
 | `H100-NVL` | any H100 NVL node (serval06–09, serval03) | H100 NVL 94 GB, sm_90 | `gpu` / `gpu:nvidia_h100_nvl:2` | The 24-cell matrix ran on serval08; later runs may use any H100 NVL node (user's decision), and each run records its node |
@@ -58,8 +58,8 @@ A cell ends in one of three states:
   Messy_Room's 32 images**, below upstream's defaults (`target_size=952`, all images;
   `hyworld2/worldrecon/pipeline.py`). The model is not penalized for its input size: inputs can be
   downscaled before serving. At 952 px, 16 images need 25.8 GiB and 32 images do not fit in 40 GB
-  (`benchmarks/a100-40gb/worldmirror_amp.json`, cougar01), so at upstream's defaults the RTX-5080
-  and A100-40GB cells would not fit.
+  (measured 2026-11-06 on an earlier A100 40 GB server; the raw file is in git history before
+  2026-12-07), so at upstream's defaults the RTX-5080 and A100-40GB cells would not fit.
 - Quantization (user's rule, refined 2026-11-16): only a configuration the model's authors
   ship (Matrix-Game 4.0's `rtx5080` preset: FP8 linear layers, attention unchanged), only where
   the released default is INFEASIBLE, and never below half the released size. **No
@@ -147,10 +147,10 @@ instructions for sending the outputs back.
 |---|---|---|
 | Matrix-Game 4.0, MoVerse, HY-Pano (SLURM 6938314/5/6, 2026-11-16) | cheetah04, `NVIDIA A100-SXM4-80GB` | `A100-80GB` latency/throughput; no PNG frames, so rerun for stability |
 | PanoWorld (SLURM 6938469, 2026-11-15) | serval08, `NVIDIA H100 NVL` | `H100-NVL` latency/throughput; no PNG frames, so rerun for stability |
-| Matrix-Game 2.0, WorldMirror (2026-11-06) | cougar01, `NVIDIA A100-PCIE-40GB` | **none**: cougar01 is not one of the four nodes. Rerun on cheetah01 |
-| Matrix-Game 2.0, WorldMirror (2026-10) | the user's PC, `RTX 4070 Ti SUPER` | `RTX-4070TiS` only if the 5080 falls through; MG2's head runs used encoder offloading, which the rules now exclude |
 
-These files stay in `benchmarks/` unchanged.
+These files stay in `results/` unchanged. Earlier Matrix-Game 2.0 and WorldMirror results from
+servers outside the four configurations counted for none of them; they were removed from the
+repo on 2026-12-07 (user's decision) and remain in git history.
 
 ## Order of work
 
@@ -160,7 +160,7 @@ These files stay in `benchmarks/` unchanged.
 3. GPU checks on all four nodes, image rebuilds (MoVerse, WorldMirror, HY-Pano), lossless frames
    in all six models, per-run folders, `--nodelist` submission: **done 2026-11-16**.
 4. The 24 runs with stability: **done 2026-11-17** (jobs 6942739-6942868). Results, errors and the
-   summary: [`results.md`](results.md); per-pair CSVs and timing JSONs in `benchmarks/<gpu>/`.
+   summary: [`results.md`](results.md); per-pair CSVs and timing JSONs in `results/<gpu>/`.
 5. Fix or label the measurement differences under "Open issues" below: **urgent** (user,
    2026-11-26), started 2026-11-29, **done 2026-11-30** ("Comparable measurements" in
    [`results.md`](results.md)). The report focuses on three metrics: latency (head input →
@@ -193,7 +193,7 @@ These files stay in `benchmarks/` unchanged.
    - A new "comparable measurements" table in `results.md`; the current table stays.
    - Effective fps = total frames shown during the live run ÷ the session time (from t = 0 to the
      end of the trace; model loading and warm-up are before t = 0). As computed
-     (`docker/phone/comparable.py`, stated in `results.md`): (frames shown − 1) ÷ (last shown −
+     (`scripts/comparable.py`, stated in `results.md`): (frames shown − 1) ÷ (last shown −
      first shown).
    - **Each model's frame-rate cap is noted, and every effective fps says whether it is at the cap
      (the model keeps up; its spare capacity does not show) or below it (limited by the GPU).**
@@ -271,8 +271,8 @@ Decided so far (user, 2026-11-26):
   stopping only on problems; everything is logged in [`worklog.md`](worklog.md). The design
   questions listed here on 2026-11-26 (frame transfer from the server, waiting for the next frame
   at chunk boundaries, the same-GPU RTX-5080 cells) were settled by the decisions above.
-- Built and used for every post-processing run: `docker/postproc/Dockerfile` =
-  `apptainer/postproc.def`, `apptainer/postproc/build.sh`, `apptainer/postproc/download.sh`
+- Built and used for every post-processing run: `apptainer/postproc/postproc.def`,
+  `apptainer/postproc/build.sh`, `apptainer/postproc/download.sh`
   (pinned, SHA256-checked).
 
 Also next (user, 2026-11-26): a **movement trace**, run on one H100-NVL for all six models after
@@ -321,7 +321,7 @@ step 5. **Done 2026-11-26/29**: all six ran ("Movement trace" in [`results.md`](
 
 ## Open issues (urgent, user 2026-11-26)
 
-Found by tracing every number in `results.md` back to its JSON in `benchmarks/<gpu>/` (checked on
+Found by tracing every number in `results.md` back to its JSON in `results/<gpu>/` (checked on
 the H100 rows). Status (2026-12-04): issues 1 and 2 are handled by step 5's comparable
 measurements ([`results.md`](results.md); the original table stays as measured), issue 3 was fixed
 2026-11-29, issue 4 decided 2026-12-02. Changing how a model is measured needs the user's approval
@@ -338,8 +338,8 @@ the time since the last chunk for MoVerse), and the output frame rate. The issue
 1. **The streaming models are not measured the same way.**
    - Latency: Matrix-Game 4.0 (`apptainer/matrix-game-4/session.py`, `head_to_display_ms`) and
      MoVerse (`apptainer/moverse/headless.py` head mode, `lag_display_minus_head_s`) are timed
-     live against the head trace's clock. Matrix-Game 2.0 is not: `docker/matrix-game-2/benchmark.py`
-     runs the pre-planned steps back to back, and `docker/phone/make_stream.py` computes afterwards
+     live against the head trace's clock. Matrix-Game 2.0 is not: `apptainer/matrix-game-2/benchmark.py`
+     runs the pre-planned steps back to back, and `scripts/make_stream.py` computes afterwards
      when each frame would have been shown. Its reported latency is the median / p95 of
      `frame_ready_s - frame_head_t_s` in that `stream.json`, stored in no JSON (H100, job 6942748:
      1.409 / 1.425 s; `realtime_video.py` prints a 1.45 s median for the same run, sampled at

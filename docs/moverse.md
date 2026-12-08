@@ -6,18 +6,19 @@ feed-forward predictor lift the panorama to a 3D Gaussian scaffold, and (III) a
 Self-Forcing Wan2.1-T2V-1.3B video model turns renders of that scaffold, taken along the
 camera path you steer, into photoreal video in real time. Only stage III is set up here:
 live roaming of the bundled `alcove` scaffold (`examples/alcove/input_pano.ply`, already
-listed in `world_engine/scenes_gs.yaml`). Stages I-II need FLUX (gated, ≥ 24 GB) and DA3,
-which stay out of scope (see [larger-models.md](larger-models.md#moverse)).
+listed in `world_engine/scenes_gs.yaml`). Stages I-II stay out of scope: FLUX.1-Fill-dev alone
+is a gated 12B model (≥ 24 GB in bf16), and with Depth-Anything-3 the full pipeline is far over
+the 20 GB weight cap.
 
-- Image: `$SIF_DIR/moverse.sif`, built from `apptainer/moverse.def` (Apptainer only; there
-  is no Docker image)
+- Image: `$SIF_DIR/moverse.sif`, built from `apptainer/moverse/moverse.def`
 - Weights: `$WEIGHTS_DIR/MoVerse` (23.3 GB as shipped, over the 20 GB cap: exception
   approved by the user on 2026-11-05), mounted at `/app/checkpoints`
-- Port: 127.0.0.1:8889, web client at `/moverse/`
-- Output: `outputs/moverse/` (`/outputs` in the container), head-motion runs in
-  `outputs/phone/<gpu>/<run>/moverse/`
+- Output: `outputs/moverse/runs/<config>/<job>/` (`/outputs` in the container), head-motion
+  runs in `outputs/phone/runs/<config>/<job>/moverse/`
+- SLURM job: `slurm/moverse.sbatch` (`bash slurm/submit.sh moverse <config>`)
+- Results on the four configurations: [results.md](results.md)
 
-MoVerse's repository has no license file. The image and weights stay on this machine.
+MoVerse's repository has no license file. The image and weights are not redistributed.
 
 ## How stage III works
 
@@ -34,7 +35,7 @@ encoder runs once per scene at startup and then moves to the CPU.
 
 ```bash
 bash apptainer/moverse/download.sh          # 23.3 GB, pinned revisions, SHA256-checked
-bash apptainer/moverse/build.sh             # moverse.sif, unprivileged --fakeroot build
+sbatch slurm/build.sbatch moverse           # moverse.sif on a CPU node (or: bash apptainer/moverse/build.sh)
 ```
 
 `download.sh` fetches only `self_forcing_video.pt` and `taew2_1.pth` from
@@ -43,40 +44,30 @@ Wan-AI/Wan2.1-T2V-1.3B (revision `37ec5126`, 17.6 GB: DiT, umT5-XXL text encoder
 tokenizer, config). Sizes and hashes are from the Hugging Face tree API (checked
 2026-11-07). `SKIP_VERIFY=1` checks only sizes, `VERIFY=1` re-hashes everything.
 
-## Run the web app
-
-```bash
-flock /bigtemp/bmz5ds/gpu.lock apptainer/run_moverse.sh
-# from your laptop: ssh -L 8889:localhost:8889 cougar01, then open http://localhost:8889/moverse/
-```
-
-Pick *Alcove*, move with WASD and the mouse (the render shows at once), then click
-*Start denoising* to switch to the video model. Ctrl-C stops the server. *Create New
-Scene* does not work: its weights are not downloaded. The web client was not tried
-in a browser (untested); the headless driver below calls the same server code.
-
 ## Headless driver
 
 `apptainer/moverse/headless.py` imports `world_engine/server_pano_gs.py`, loads model and
 scene exactly as the server's `main()` does (same arguments as
 `run_sh/run_web_server_pano_gs.sh`), and calls the server's own step function. Only the
 camera input differs: each frame gets an absolute pose instead of the browser's deltas.
+`apptainer/moverse/run.sh` with no command starts upstream's web server on 127.0.0.1:8889
+instead; the study does not use it, and it was never tried in a browser.
 
 ```bash
 S=apptainer/moverse/headless.py
-L="flock /bigtemp/bmz5ds/gpu.lock apptainer/run_moverse.sh python -"
+L="apptainer/moverse/run.sh python -"           # on a GPU node; slurm/moverse.sbatch runs these
 $L poses --out /outputs/poses < $S                  # pose-convention check, render only
 $L smoke --steps 12 --out /outputs/smoke < $S       # short session: gen.mp4, render.mp4
 $L bench --steps 120 --out /outputs/bench < $S      # benchmark JSON (TAEHV)
 $L bench --steps 120 --no-taehv --out /outputs/bench < $S   # full Wan VAE decoder
 ```
 
-## Results: A100-SXM4-80GB (SLURM job 6938315, cheetah04, 2026-11-16)
+## Baseline: A100-SXM4-80GB (SLURM job 6938315, cheetah04, 2026-11-16)
 
 Bundled `alcove` scene, 832×480, upstream's settings (`cond_inference_multi.yaml`, two
 denoising steps [1000, 800], local attention 6, MemRoPE, bf16, 85° render FOV). Each chunk is 4
 frames. Benchmarks: 120 chunks after a 6-chunk warm-up session along a scripted camera path.
-Raw numbers in `benchmarks/a100-sxm4-80gb/moverse_*.json`.
+Raw numbers in `results/a100-sxm4-80gb/moverse_*.json`.
 
 | | TAEHV decoder (`--taehv`, upstream's web default) | Full Wan VAE decoder |
 |---|---|---|
@@ -99,7 +90,7 @@ the scaffold render 79.8 px left and turning left 10° moves it right, as the co
 `headless.py head` replays the Who Is Alyx trace on the real clock: each chunk uses the head
 poses (yaw, pitch and position) up to the moment it starts, as the server's control
 accumulator would. 77 frames in 20 chunks over the 10 s trace, 7.2 fps while streaming
-(`benchmarks/a100-sxm4-80gb/moverse_head-alyx-p43-0500.json`, video
+(`results/a100-sxm4-80gb/moverse_head-alyx-p43-0500.json`, video
 `outputs/phone/a100-sxm4-80gb/alyx-p43-0500/moverse/realtime.mp4`):
 
 | | Measured |
@@ -121,8 +112,7 @@ transient NFS issue on cheetah04; not seen in the other jobs.
 ### Rerun
 
 ```bash
-sbatch slurm/moverse.sbatch                            # from portal; any A100 (gsplat is built for sm_80)
-sbatch --constraint=a100_80gb slurm/moverse.sbatch     # the GPU these numbers come from
+bash slurm/submit.sh moverse A100-80GB      # from portal; the GPU these numbers come from
 ```
 
 ## Differences from upstream

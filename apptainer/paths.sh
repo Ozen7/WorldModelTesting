@@ -13,7 +13,7 @@ APPTAINER_TMPDIR=${APPTAINER_TMPDIR:-/tmp/$(id -un)-apptainer}
 TMP_DIR=${TMP_DIR:-$DATA_DIR/tmp}                 # mounted at /tmp inside the containers
 set +a
 mkdir -p "$SIF_DIR" "$CACHE_DIR" "$DATASETS_DIR" "$APPTAINER_CACHEDIR" "$APPTAINER_TMPDIR" "$TMP_DIR"
-# On machines with environment modules (cougar01: Lmod), apptainer is only on PATH once loaded.
+# On machines with environment modules (the UVA CS servers: Lmod), apptainer is only on PATH once loaded.
 if ! command -v apptainer >/dev/null && command -v module >/dev/null; then
   u=${-//[^u]/}; set +u; module load apptainer 2>/dev/null; [[ -z $u ]] || set -u
 fi

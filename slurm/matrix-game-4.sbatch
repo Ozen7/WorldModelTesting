@@ -18,7 +18,7 @@ O=runs/$RUN_TAG
 mkdir -p "outputs/matrix-game-4/$O"
 preset=${PRESET:-realtime}
 R=(--resources /weights/Matrix-Game-4.0 --preset "$preset" --prompt-mode fixed)
-mg4() { apptainer/run_matrix_game_4.sh "$@"; }
+mg4() { apptainer/matrix-game-4/run.sh "$@"; }
 bench_step gpu-check  mg4 python /scripts/gpu_check.py
 bench_step signs      mg4 python /scripts/session.py "${R[@]}" --script signs --seconds 6 --out "/outputs/$O/signs" \
   && bench_step signs-check mg4 python /scripts/check_signs.py "/outputs/$O/signs"

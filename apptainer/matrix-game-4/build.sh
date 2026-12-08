@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build $SIF_DIR/matrix-game-4.sif from apptainer/matrix-game-4.def with fakeroot (no sudo).
+# Build $SIF_DIR/matrix-game-4.sif from apptainer/matrix-game-4/matrix-game-4.def with fakeroot (no sudo).
 # Extra arguments go to apptainer build, e.g. --build-arg TORCH_CUDA=cu130 for a driver
 # older than CUDA 13.2 wheels need.
 #
@@ -34,12 +34,12 @@ echo "== copying the build context to $stage"
 # Leave out what upstream's own .gitignore keeps out of the tree (game builds, resources).
 tar -C "$repo" --exclude=.git --exclude=Matrix-Game/Matrix-Game-4/game/build \
   --exclude=Matrix-Game/Matrix-Game-4/game/bin --exclude=Matrix-Game/Matrix-Game-4/resources \
-  -cf - apptainer/matrix-game-4.def apptainer/matrix-game-4 Matrix-Game/Matrix-Game-4 \
+  -cf - apptainer/matrix-game-4 Matrix-Game/Matrix-Game-4 \
   | tar -C "$stage" -xf -
 cd "$stage"                      # %files paths are relative to the repo root
 # %post would otherwise see the host's /tmp (apt and pip write there): give it a scratch folder.
 mkdir -p "$stage/post-tmp"
-apptainer build --fakeroot --bind "$stage/post-tmp:/tmp" "$@" "$sif.partial" apptainer/matrix-game-4.def
+apptainer build --fakeroot --bind "$stage/post-tmp:/tmp" "$@" "$sif.partial" apptainer/matrix-game-4/matrix-game-4.def
 mv "$sif.partial" "$sif"
 cd / && rm -rf "$stage"
 ls -lh "$sif"

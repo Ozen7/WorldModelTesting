@@ -1,7 +1,7 @@
 """Quick check that the image's torch build runs on this driver: matmul, SDPA, a Triton kernel
 (one of upstream's own fused kernels) and CUDA graph capture/replay. Run under the GPU lock:
 
-    flock /bigtemp/bmz5ds/gpu.lock apptainer/run_matrix_game_4.sh python /scripts/gpu_check.py
+    apptainer/matrix-game-4/run.sh python /scripts/gpu_check.py
 """
 import json
 import subprocess

@@ -41,15 +41,15 @@ for v in ${VARIANTS:-$V}; do
   wpid=$!
   case $model in
     moverse)
-      step "head-$v" apptainer/run_moverse.sh python - head --motion "$MOTION" --emit "/tmp/$(basename "$fifo")" --out "$out" \
+      step "head-$v" apptainer/moverse/run.sh python - head --motion "$MOTION" --emit "/tmp/$(basename "$fifo")" --out "$out" \
         < apptainer/moverse/headless.py ;;
     matrix-game-4)
-      step "head-$v" apptainer/run_matrix_game_4.sh python /scripts/session.py --resources /weights/Matrix-Game-4.0 \
+      step "head-$v" apptainer/matrix-game-4/run.sh python /scripts/session.py --resources /weights/Matrix-Game-4.0 \
         --preset rtx5080 --prompt-mode fixed --fps 40 --motion "$MOTION" --lossless --emit "/tmp/$(basename "$fifo")" \
         --label "$GPU_NAME, 864x480, preset rtx5080, same GPU as $v" --out "$out" ;;
     worldmirror)
       step "head-$v" apptainer/run.sh worldmirror python - --motion "$MOTION" --emit "/tmp/$(basename "$fifo")" --out "$out" \
-        < docker/phone/worldmirror_look_around.py ;;
+        < apptainer/worldmirror/worldmirror_look_around.py ;;
   esac
   # if the model died before opening the FIFO, let the post-processing see an empty stream
   kill -0 $cpid 2>/dev/null && timeout 10 bash -c ": > '$fifo'"

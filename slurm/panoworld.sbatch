@@ -20,7 +20,7 @@ step generate bash apptainer/panoworld/generate.sh "$V"
 erp=$(ls outputs/panoworld/"$V"/*equirect*.mkv 2>/dev/null | grep -v concat | head -1)
 if [[ -n $erp ]]; then
   base=$(basename "${erp%.mkv}")
-  step head-views apptainer/run_panoworld.sh python - --erp "/outputs/$V/$base.mkv" \
+  step head-views apptainer/panoworld/run.sh python - --erp "/outputs/$V/$base.mkv" \
     --gen-json "/outputs/$V/$base.json" --motion "$MOTION" --out "$HEAD_OUT/panoworld" \
     --label "$GPU_NAME, 512x1024 ERP, 93 frames" < apptainer/panoworld/head_views.py \
   && step realtime realtime "$HEAD_OUT/panoworld/stream.json" \

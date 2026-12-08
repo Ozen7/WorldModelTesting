@@ -15,23 +15,24 @@ and about 7 minutes per 5 s clip.
 
 - Code: `PanoWorld/` (submodule pinned to upstream commit
   `24ad5b0630eac4a86f193802bd0cebd6efc7566e`, 2026-05-28; never edited)
-- Image: `$SIF_DIR/panoworld.sif`, built from `apptainer/panoworld.def`
+- Image: `$SIF_DIR/panoworld.sif`, built from `apptainer/panoworld/panoworld.def`
 - Weights: `$WEIGHTS_DIR/PanoWorld/` (30.4 GB in total, see below)
-- Output: `outputs/panoworld/`; head-motion run in `outputs/phone/a100/alyx-p43-0500/panoworld/`
-- Scripts: `apptainer/run_panoworld.sh`, `apptainer/panoworld/`
+- Output: `outputs/panoworld/quickstart-<config>-<job>/`; head-motion run in
+  `outputs/phone/runs/<config>/<job>/panoworld/`
+- Scripts: `apptainer/panoworld/` (`run.sh` runs the image)
+- SLURM job: `slurm/panoworld.sbatch` (`bash slurm/submit.sh panoworld <config>`)
+- Results on the four configurations: [results.md](results.md)
 
-## Status (2026-11-15)
+## Baseline: H100 NVL 94 GB (serval08, SLURM job 6938469, 2026-11-15)
 
-- The image builds: 14.4 min on gpusrv09 with all scratch on `/bigtemp` (8.2 GB). The first
-  build on cougar01 (2026-11-07) failed in `%post` on a bash-only substitution under `/bin/sh`
-  and on a congested `/bigtemp`; the `.def` now URL-encodes the file name by hand.
-- `apptainer/panoworld/check_gpu.py` passes on an RTX 4000 Ada (gpusrv09, sm_89, driver
-  580.159.04): torch 2.7.0+cu128 and flash-attn 2.7.3 run on the GPU, transformer-engine,
-  natten, decord and transformers import, and every checkpoint resolves offline from
-  `$WEIGHTS_DIR/PanoWorld`.
-- **First run: H100 NVL 94 GB (serval08, SLURM job 6938469, 2026-11-15).** Upstream's
+The image builds in about 14 min (8.2 GB). `apptainer/panoworld/check_gpu.py` (part of
+`slurm/check.sbatch`) checks that torch 2.7.0+cu128 and flash-attn 2.7.3 run on the GPU, that
+transformer-engine, natten, decord and transformers import, and that every checkpoint resolves
+offline from `$WEIGHTS_DIR/PanoWorld`.
+
+- **First run.** Upstream's
   quick-start (lobby demo, 512×1024 ERP, 93 frames, 35 steps, `--offload_diffusion_model`)
-  completed with no changes to its flags. Raw numbers: `benchmarks/h100-nvl/panoworld_quickstart.json`.
+  completed with no changes to its flags. Raw numbers: `results/h100-nvl/panoworld_quickstart.json`.
 
   | | Time | Notes |
   |---|---|---|
@@ -88,10 +89,7 @@ after the fetch.
 
 ## Rebuild and rerun
 
-Everything runs from the repo root. Paths come from `apptainer/config.env` (everything under
-`/bigtemp/bmz5ds`). Steps 1-3 run on a development server (gpusrv09); steps 4-5 are one SLURM
-job, `sbatch slurm/panoworld.sbatch` from portal. Run by hand on a direct-SSH GPU server,
-`generate.sh` takes the shared lock `/bigtemp/bmz5ds/gpu.lock`; under SLURM it does not.
+Everything runs from the repo root; paths come from `apptainer/config.env`.
 
 ```bash
 # 1. Code: the PanoWorld submodule, pinned to the tested commit
@@ -100,27 +98,25 @@ git submodule update --init PanoWorld
 # 2. Image -> $SIF_DIR/panoworld.sif (no root)
 FAKEROOT=1 bash apptainer/panoworld/build.sh
 
-# 3. Weights -> $WEIGHTS_DIR/PanoWorld. The gated files need $DATA_DIR/hf_token (chmod 600) from
-#    an account that accepted the license on huggingface.co/nvidia/Cosmos-Predict2.5-2B.
+# 3. Weights -> $WEIGHTS_DIR/PanoWorld. The gated files need $DATA_DIR/hf_token (chmod 600, deleted
+#    after use) from an account that accepted the license on huggingface.co/nvidia/Cosmos-Predict2.5-2B.
 bash apptainer/panoworld/fetch_weights.sh
 
-# 4. Upstream's quick-start (lobby demo), with timing and memory probes
-bash apptainer/panoworld/generate.sh quickstart-<gpu>              # outputs/panoworld/<variant>/
-
-# 5. Head-motion showcase (CPU only), then the real-time replay (worldmirror.sif, CPU only)
-apptainer/run_panoworld.sh python - --erp /outputs/<variant>/pano_v3_512x1024_equirect_s42.mp4 \
-    --gen-json /outputs/<variant>/pano_v3_512x1024_equirect_s42.json \
-    --motion /phone/a100/alyx-p43-0500/motion.json --out /phone/<gpu>/alyx-p43-0500/panoworld \
-    < apptainer/panoworld/head_views.py
-apptainer/run.sh worldmirror python - --stream /phone/<gpu>/alyx-p43-0500/panoworld/stream.json \
-    < docker/phone/realtime_video.py
+# 4. The study's job, from portal: upstream's quick-start with timing and memory probes
+#    (apptainer/panoworld/generate.sh), the head views from its lossless output, the real-time
+#    replay and the stability metric
+bash slurm/submit.sh panoworld <RTX-5080|A100-40GB|A100-80GB|H100-NVL|all>
 ```
+
+Run by hand on a GPU outside SLURM, `generate.sh` takes the lock `/bigtemp/bmz5ds/gpu.lock`.
+`slurm/panoworld-views.sbatch` re-times a run's head views on the GPU
+(`apptainer/panoworld/views_gpu.py`).
 
 ## Differences from upstream
 
 Upstream's repo is not edited. Everything else is in `apptainer/`:
 
-- **Image instead of conda.** `apptainer/panoworld.def` follows upstream's `Dockerfile`
+- **Image instead of conda.** `apptainer/panoworld/panoworld.def` follows upstream's `Dockerfile`
   (uv 0.8.12, CUDA 12.8.1 + cuDNN on Ubuntu 24.04, Python 3.10, `uv sync --extra=cu128`,
   NVIDIA's prebuilt wheels for flash-attn 2.7.3, transformer-engine 2.2, natten 0.21.0 and
   decord), with these changes:

@@ -8,7 +8,7 @@ upstream is modified; the game, the model and the preprocessing are upstream's c
 
 Camera input goes through the game's own control channel (the packets the browser sends over
 the WebSocket: look_x/look_y mouse pixels, forward/right). Two sources:
-  --motion motion.json   a head trace (docker/phone/headset_to_actions.py): the camera follows
+  --motion motion.json   a head trace (scripts/headset_to_actions.py): the camera follows
                          the head's absolute yaw/pitch in real time, closed loop on the camera
                          pose the game reports with every frame (see Controller); a trace with a
                          walk (--walk) also sends its key axes as forward/right (the browser's
@@ -18,13 +18,13 @@ the WebSocket: look_x/look_y mouse pixels, forward/right). Two sources:
 Writes to --out: generated.mp4 (model output, generation order), lowpoly.mp4 (the 864x480
 model input), frames.json (per frame: game time, capture/ready times, camera pose, target),
 session.json (settings, startup, throughput, latency, VRAM), and with --motion also
-stream.json + stream.mp4 for docker/phone/realtime_video.py. With --lossless (head runs), the
+stream.json + stream.mp4 for scripts/realtime_video.py. With --lossless (head runs), the
 generated frames shown during the trace also go into lossless.mkv (FFV1, RGB: the exact pixels)
 with lossless.json (per frame: head time, display time, camera pose the game reported) for
 stability/warp_error.py; the H.264 writer thread copies the frames during the session (off the
 producer's path) and they are encoded after it.
 
-    flock /bigtemp/bmz5ds/gpu.lock apptainer/run_matrix_game_4.sh python /scripts/session.py \
+    apptainer/matrix-game-4/run.sh python /scripts/session.py \
         --resources /weights/Matrix-Game-4.0 --preset realtime --prompt-mode fixed \
         --fps 40 --seconds 60 --out /outputs/bench-fps40
 """
@@ -508,7 +508,7 @@ if not args.reference_only:
                    check=False)
 
 if args.motion and not args.reference_only:
-    # stream.json for docker/phone/realtime_video.py: from the newest frame on screen at t = 0.
+    # stream.json for scripts/realtime_video.py: from the newest frame on screen at t = 0.
     k0 = max([i for i, f in enumerate(frames) if f["shown_s"] <= 0] or [0])
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(args.out / "generated.mp4"), "-vf",
                     f"select=gte(n\\,{k0})", "-vsync", "0", "-c:v", "libx264", "-preset", "fast", "-crf", "16",

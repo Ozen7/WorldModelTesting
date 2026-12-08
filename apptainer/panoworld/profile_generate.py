@@ -6,7 +6,7 @@ encode/decode, SigLIP2 encoding, checkpoint loading) and samples nvidia-smi ever
 probe synchronizes CUDA, which costs a little time per DiT forward. Writes a benchmark JSON, and
 a lossless FFV1 copy (<name>.mkv) of every video upstream saves (after the timing ends).
 
-    flock /bigtemp/bmz5ds/gpu.lock apptainer/run_panoworld.sh python - --variant quickstart \
+    apptainer/panoworld/run.sh python - --variant quickstart \
         -- <generate_pano.py arguments> < apptainer/panoworld/profile_generate.py
 
 Arguments before "--" are this script's; everything after goes to generate_pano.py.

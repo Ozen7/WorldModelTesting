@@ -2,7 +2,7 @@
 
 PanoWorld generates an equirectangular (ERP) video offline; a headset then shows, at every
 display time t, a perspective view of the ERP frame playing at t, looking along the head's
-yaw and pitch. This script does that for a motion.json (docker/phone/headset_to_actions.py)
+yaw and pitch. This script does that for a motion.json (scripts/headset_to_actions.py)
 and writes, into --out:
   erp.mp4          the generated ERP video, as generated (copied)
   views.mp4        one perspective view per display frame (the trace's fps), H.264
@@ -10,7 +10,7 @@ and writes, into --out:
   lossless.json    each view's trace time, ready time, clip frame and head pose
                    (pass --erp the lossless <name>.mkv that profile_generate.py writes, so the
                    views come from the exact generated pixels rather than upstream's H.264)
-  stream.json      for docker/phone/realtime_video.py (see its docstring)
+  stream.json      for scripts/realtime_video.py (see its docstring)
   head_views.json  resampling timings and the settings used
   check_*.png      sign-convention checks on a real frame
 
@@ -23,7 +23,7 @@ the same meridian), longitude 0 is the centre column, where the input image is p
 (--yaw 0); +longitude is to the right of the input view. Row 0 is latitude +90 (up).
 So head yaw +psi (right) looks at longitude +psi, pitch +theta (up) at latitude +theta.
 
-    apptainer/run_panoworld.sh python - --erp /outputs/<run>/pano_v3_512x1024_equirect_s42.mp4 \
+    apptainer/panoworld/run.sh python - --erp /outputs/<run>/pano_v3_512x1024_equirect_s42.mp4 \
         --gen-json /outputs/<run>/pano_v3_512x1024_equirect_s42.json \
         --motion /phone/a100/alyx-p43-0500/motion.json \
         --out /phone/a100/alyx-p43-0500/panoworld < apptainer/panoworld/head_views.py

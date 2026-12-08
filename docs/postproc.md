@@ -13,7 +13,7 @@ decisions: [`plan.md`](plan.md), "Order of work". Results: [`results.md`](result
 | Settings | as `inference_realesrgan.py` runs it: half precision, no tiling, `pre_pad` 0, reflect padding to an even size; output scale = the model's own 2× | as `inference_video.py` runs it: full precision, scale 1.0 (`scale_list` 16, 8, 4, 2, 1), padding to a multiple of 128, arbitrary timesteps, scene cut at SSIM < 0.2 (the in-between frames repeat the first) |
 
 Weights: `bash apptainer/postproc/download.sh` (no account or token; SHA256-checked) into
-`$WEIGHTS_DIR/postproc`. Image: `postproc.sif` (`apptainer/postproc.def` = `docker/postproc/Dockerfile`;
+`$WEIGHTS_DIR/postproc`. Image: `postproc.sif` (`apptainer/postproc/postproc.def`;
 torch 2.7.1 + CUDA 12.8, torchvision 0.22.1, spandrel 0.4.2 to load the RRDBNet checkpoint;
 `sbatch slurm/build.sbatch postproc`). `apptainer/run.sh postproc` mounts the weights read-only at
 `/weights/postproc` and `/bigtemp/bmz5ds/postproc` at `/pp` for the large outputs.
@@ -80,7 +80,7 @@ rate, to watch), `regen.json`, `stability/`. No timing is recorded.
 `/bigtemp` is volatile. Everything there can be regenerated (the frame videos with
 `slurm/postproc-every-frame.sbatch`, the 10/5 Hz frames from them); the per-pair stability CSVs of
 every variant and sampling, the per-frame timing and the summaries are kept in git as CSV in
-`benchmarks/csv/` (`python3 docker/phone/export_csv.py benchmarks/csv`).
+`results/csv/` (`python3 scripts/export_csv.py results/csv`).
 
 To copy the videos to another machine (one `view.mp4` per variant, the folder names give the server
 configuration, run, model and variant):

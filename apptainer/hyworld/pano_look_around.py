@@ -11,12 +11,12 @@ The GPU path (torch grid_sample, what a headset renderer would do) is the timed 
 for stream.json. The same views are also timed on the CPU with OpenCV remap (map
 computation included) as a phone-side reference.
 
-Writes to --out: look_around.mp4, timing.json, stream.json (docker/phone/realtime_video.py), and
+Writes to --out: look_around.mp4, timing.json, stream.json (scripts/realtime_video.py), and
 for the stability metric (stability/warp_error.py) every view losslessly in lossless.mkv (FFV1, RGB)
 with lossless.json (each view's trace time, ready time and head pose). Both are written after the
 timed loop, from the frames it kept in memory.
 
-  flock /bigtemp/bmz5ds/gpu.lock apptainer/run.sh worldmirror python - \
+  apptainer/run.sh worldmirror python - \
       --pano /phone/a100/alyx-p43-0500/hyworld-qwen/panorama.png \
       --pano-timing /phone/a100/alyx-p43-0500/hyworld-qwen/panorama_timing.json \
       --motion /phone/a100/alyx-p43-0500/motion.json \

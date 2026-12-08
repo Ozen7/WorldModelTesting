@@ -11,20 +11,20 @@ camera is identity (alcove has no camera_position in scenes_gs.yaml). In MoVerse
 (OpenCV-style: x right, y down, z forward) that is CameraController._total_yaw = yaw,
 _total_pitch = -pitch, camera centre = [right, -up, forward] * --pos-scale.
 
-Modes (paths are inside the container; run with apptainer/run_moverse.sh):
+Modes (paths are inside the container; run with apptainer/moverse/run.sh):
   poses   render-only check of the pose convention: scaffold renders at a few poses plus the
           image shift between them -> <out>/poses.png, poses.json
   smoke   a short session (--steps chunks) with a slow right turn -> <out>/gen.mp4, render.mp4,
           frames, smoke.json
   bench   warmup, then a sustained session of --steps chunks along a scripted camera path ->
           <out>/<gpu>_<variant>.json (load time, per-chunk latency, fps, peak VRAM)
-  head    live replay of a head trace (motion.json from docker/phone/headset_to_actions.py) on the
+  head    live replay of a head trace (motion.json from scripts/headset_to_actions.py) on the
           real clock: each chunk uses the head poses up to the moment it starts, as the server's
           ControlAccumulator would -> <out>/gen.mp4, render.mp4, stream.json, timing.json, and
           lossless.mkv + lossless.json (every displayed frame losslessly, with time and pose, for
           stability/warp_error.py; written after the replay)
 
-    apptainer/run_moverse.sh python - head --motion /phone/a100/alyx-p43-0500/motion.json \
+    apptainer/moverse/run.sh python - head --motion /phone/a100/alyx-p43-0500/motion.json \
         --out /phone/a100/alyx-p43-0500/moverse < apptainer/moverse/headless.py
 """
 import argparse

@@ -21,8 +21,7 @@ All 24 cells were attempted, every one pinned to its node (`slurm/submit.sh`), o
 - **RTX 5080: available.** nekomata01 and nekomata02 (partition `gpu`, GRES
   `gpu:nvidia_geforce_rtx_5080:2`, 22 CPUs and 125 GB RAM each; not down, drained or reserved; the
   account `bmz5ds_base` can submit). Test job 6942341 on nekomata01 waited 10 min 41 s and read
-  `NVIDIA GeForce RTX 5080`, 16303 MiB, compute capability 12.0, driver 580.159.04, 360 W. No
-  fallback to the RTX 4070 Ti Super was needed.
+  `NVIDIA GeForce RTX 5080`, 16303 MiB, compute capability 12.0, driver 580.159.04, 360 W.
 - **INFEASIBLE** (out of GPU memory with the released configuration; errors below): Matrix-Game 2.0,
   HY-Pano and PanoWorld on the RTX-5080, HY-Pano on the A100-40GB, Matrix-Game 4.0's bf16 preset on
   the RTX-5080 (its authors' 8-bit preset then runs). Without an authors' lower-precision
@@ -32,12 +31,12 @@ All 24 cells were attempted, every one pinned to its node (`slurm/submit.sh`), o
   MoVerse and WorldMirror could not run on the H100 or the RTX 5080 (gsplat compiled for sm_80 and
   8.9 only) and HY-Pano and MoVerse had no RTX 5080 kernels (torch CUDA 11.8 / 12.4). After the
   rebuilds every image passed `check.sbatch` on all four nodes (torch, gsplat, flash-attn 2.8.3).
-- **Baseline results rerun.** Matrix-Game 2.0 and WorldMirror's A100 numbers came from cougar01,
-  which is not one of the four nodes: both now ran on cheetah01. The four baselines on cheetah04
-  and serval08 had only H.264 video, so they were rerun for lossless frames; both versions are kept
-  (see "Rerun vs baseline"): HY-Pano and PanoWorld per step match, Matrix-Game 4.0 is 6-8% slower
-  on the rerun (same software; node load suspected), MoVerse 7% slower (torch 2.6 → 2.7.1 rebuild,
-  or node load).
+- **Baseline results rerun.** Matrix-Game 2.0 and WorldMirror had no results on the four nodes
+  before the matrix (their earlier numbers came from other servers): both ran on cheetah01. The
+  four baselines on cheetah04 and serval08 had only H.264 video, so they were rerun for lossless
+  frames; both versions are kept (see "Rerun vs baseline"): HY-Pano and PanoWorld per step match,
+  Matrix-Game 4.0 is 6-8% slower on the rerun (same software; node load suspected), MoVerse 7%
+  slower (torch 2.6 → 2.7.1 rebuild, or node load).
 - **Sanity checks** (`stability/README.md`): identical frames 0.00016, a 3×2 px translation
   0.00069 (flow 3.62 px vs 3.61 true), independent noise 0.296, but on 2 unmasked pixels: the
   consistency check masks 99.9996% of a noise frame.
@@ -59,7 +58,7 @@ All 24 cells were attempted, every one pinned to its node (`slurm/submit.sh`), o
     the others, so its error averages over fewer pixels.
   - The RTX-5080 Matrix-Game 4.0 result is 8-bit (FP8 linear layers); the other three are bf16.
 
-Per-pair warping errors: `benchmarks/<gpu>/<model>_stability_<job>_per_pair.csv` (with
+Per-pair warping errors: `results/<gpu>/<model>_stability_<job>_per_pair.csv` (with
 `_stability_<job>.json` summaries and each run's timing JSONs next to them; `<gpu>` is
 `rtx-5080`, `a100-pcie-40gb`, `a100-sxm4-80gb`, `h100-nvl`). Everything a run wrote, including
 `lossless.mkv`, is in `outputs/phone/runs/<config>/<job>-<id>/<model>/`.
@@ -67,7 +66,7 @@ Per-pair warping errors: `benchmarks/<gpu>/<model>_stability_<job>_per_pair.csv`
 ## Comparable measurements (step 5, 2026-11-29/30)
 
 One definition per metric for every model, taken from the end user's side (user, 2026-11-29;
-[`plan.md`](plan.md) step 5), computed by `docker/phone/comparable.py` from what each run saved. The
+[`plan.md`](plan.md) step 5), computed by `scripts/comparable.py` from what each run saved. The
 table under "Results" stays as measured; where the two differ, this one is the comparable number.
 
 - **Latency** = when a frame is on screen minus the head time of the pose it shows. One display
@@ -129,8 +128,9 @@ The four INFEASIBLE cells, and Matrix-Game 4.0's bf16 attempt on the RTX-5080, s
 - **WorldMirror runs below upstream's defaults** (user's decision, 2026-12-04): it reconstructs
   Messy_Room from 16 of its 32 images at `--target-size 518` (518×350); upstream's defaults are 952
   px and all images. Input size is treated as a serving choice. At 952 px, 16 images need 25.8 GiB
-  and 32 do not fit in 40 GB (`benchmarks/a100-40gb/worldmirror_amp.json`, cougar01), so at
-  upstream's defaults the RTX-5080 and A100-40GB cells would not fit.
+  and 32 do not fit in 40 GB (measured 2026-11-06 on an earlier A100 40 GB server; the raw file is
+  in git history before 2026-12-07), so at upstream's defaults the RTX-5080 and A100-40GB cells
+  would not fit.
 - **Matrix-Game 4.0's camera trails the head in fast turns; this is not in its latency** (noted, not
   added; user, 2026-12-02: the latency is head → output). Its latency starts at the game's capture
   time, but the game turns its camera at most 90° per simulation second (upstream's
@@ -356,7 +356,7 @@ Jobs 7042657 (5 Hz, adriatic02) and 7042658 (every output frame, nekomata01, RTX
 | matrix-game-4 | same GPU | postproc-live-7034540 (live) | up2x+interp60 | 0.0068 / 0.0049 / 0.0203 (596, 59.9 fps) | 0.0096 / 0.0080 / 0.0265 (16%) | 0.0152 / 0.0126 / 0.0331 (3%) |
 | matrix-game-4 | same GPU | postproc-live-7034540 (live) | up2x+interp90 | 0.0048 / 0.0035 / 0.0147 (892, 90.1 fps) | 0.0090 / 0.0075 / 0.0232 (12%) | 0.0146 / 0.0139 / 0.0287 (3%) |
 
-Printed by `python3 docker/phone/comparable.py --stability-table $(ls outputs/phone/runs/*/*/*/comparable.json | grep -v /postproc-live-) outputs/phone/runs/*/*/*/postproc/*/result.json outputs/phone/runs/RTX-5080/postproc-live-*/*/postproc_result.json`. The full-rate post-processed videos: `/bigtemp/bmz5ds/postproc/<config>/<run>/<model>/<variant>/every_frame/view.mp4` (all 61 in `/bigtemp/bmz5ds/wmt-postproc-videos.tar`).
+Printed by `python3 scripts/comparable.py --stability-table $(ls outputs/phone/runs/*/*/*/comparable.json | grep -v /postproc-live-) outputs/phone/runs/*/*/*/postproc/*/result.json outputs/phone/runs/RTX-5080/postproc-live-*/*/postproc_result.json`. The full-rate post-processed videos: `/bigtemp/bmz5ds/postproc/<config>/<run>/<model>/<variant>/every_frame/view.mp4` (all 61 in `/bigtemp/bmz5ds/wmt-postproc-videos.tar`).
 
 ## Results
 
@@ -413,9 +413,7 @@ A100-80GB 14.9 GiB, H100-NVL 15.1 GiB; Matrix-Game 4.0 A100-80GB baseline 21.2 G
 give the process wall time (`wall_s`). ³ Was 6.96 fps, MoVerse's `fps.sustained`; the other MoVerse
 rows give `fps.median`. ⁴ Last digit: were 0.0337 and 0.0542.
 
-Raw numbers for the baseline rows: `benchmarks/a100-sxm4-80gb/` and `benchmarks/h100-nvl/`.
-Older results from cougar01 (`benchmarks/a100-40gb/`) and the user's PC
-(`benchmarks/rtx-4070-ti-super/`) are kept but belong to none of the four configurations.
+Raw numbers for the baseline rows: `results/a100-sxm4-80gb/` and `results/h100-nvl/`.
 
 ## INFEASIBLE and FAILED cells
 
@@ -519,7 +517,7 @@ nondeterminism.
   the same per-frame actions (the head trace's `actions.json`), the same image and settings, both
   sm_80, and the generated videos differ from the first frame on: mean absolute difference 7.9 (of
   255) in frame 0, 26.8 in frame 9, 68.7 in the last (117 frames, no frame identical). The cause
-  (found 2026-12-04): the runs are not seeded. `docker/matrix-game-2/benchmark.py` passes `seed=0`,
+  (found 2026-12-04): the runs are not seeded. `apptainer/matrix-game-2/benchmark.py` passes `seed=0`,
   but upstream applies it only in `inference_streaming.py`'s `main()` (`set_seed`), which the
   benchmark bypasses, and the noise is drawn on the GPU, whose default seed differs per process. So
   every Matrix-Game 2.0 run (all configurations, live runs included) draws different noise; the
